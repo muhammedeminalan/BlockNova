@@ -14,7 +14,7 @@ struct GameContainerView: View {
                 SpriteView(scene: model.scene, preferredFramesPerSecond: 120)
                     .overlay { if !model.isSceneReady { ThemeGradient(theme: theme) } }
                     .ignoresSafeArea()
-                    .onChange(of: metrics(for: proxy), initial: true) { _, metrics in
+                    .onChange(of: SceneMetrics(proxy), initial: true) { _, metrics in
                         model.scene.updateLayout(metrics)
                     }
                     .onChange(of: theme) { model.scene.apply(theme) }
@@ -32,6 +32,7 @@ struct GameContainerView: View {
                 if let gameOver = model.gameOver {
                     GameOverOverlayView(
                         presentation: gameOver,
+                        replayTitle: model.mode == .challenge ? "Yeni deneme" : "Tekrar oyna",
                         onReplay: {
                             TapFeedback.play(.medium)
                             model.restart()
@@ -50,16 +51,5 @@ struct GameContainerView: View {
         .persistentSystemOverlays(.hidden)
         // Alt kenardan sürüklemeye başlayınca uygulama kapanmasın.
         .defersSystemGestures(on: .bottom)
-    }
-
-    private func metrics(for proxy: GeometryProxy) -> SceneMetrics {
-        let insets = proxy.safeAreaInsets
-        return SceneMetrics(
-            size: CGSize(
-                width: proxy.size.width + insets.leading + insets.trailing,
-                height: proxy.size.height + insets.top + insets.bottom
-            ),
-            insets: UIEdgeInsets(top: insets.top, left: insets.leading, bottom: insets.bottom, right: insets.trailing)
-        )
     }
 }

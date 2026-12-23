@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated struct ShapeDispenser {
+nonisolated struct ShapeDispenser: PieceSource {
     private static let setSize = 3
     private static let candidateCount = 16
     private static let searchBudget = 6000

@@ -15,6 +15,25 @@ struct RootView: View {
                     onReturnToHome: router.isInGame ? { router.showHome() } : nil
                 )
             }
+            .sheet(isPresented: $router.isFriendsPresented) {
+                FriendsView(
+                    hasActiveChallenge: ChallengeService.isSupported ? router.services.challenges.hasActiveChallenge : nil,
+                    onInvite: {
+                        TapFeedback.play(.medium)
+                        return router.services.matchmaking.showInviter()
+                    },
+                    onCreateChallenge: {
+                        TapFeedback.play(.medium)
+                        router.isFriendsPresented = false
+                        router.services.challenges.showCreator()
+                    },
+                    onPlayChallenge: {
+                        TapFeedback.play(.medium)
+                        router.showGame(.challenge)
+                    }
+                )
+                .task { await router.services.challenges.refresh() }
+            }
             .environment(\.theme, settings.theme)
             // Durum çubuğu ve uyarılar temanın zemininde okunur kalsın.
             .preferredColorScheme(settings.theme.isLight ? .light : .dark)
@@ -32,7 +51,7 @@ struct RootView: View {
     private var content: some View {
         switch router.screen {
         case .loading:
-            LoadingView(onFinish: router.showHome)
+            LoadingView(onFinish: router.finishLoading)
         case .home:
             HomeView(
                 highScore: router.services.highScores.best,
@@ -44,11 +63,22 @@ struct RootView: View {
                     TapFeedback.play()
                     return router.services.gameCenter.showLeaderboard()
                 },
+                onOpenFriends: openFriends,
                 onOpenSettings: openSettings
             )
         case .game(let model):
             GameContainerView(model: model, onReturnToHome: router.showHome, onOpenSettings: openSettings)
+        case .duel(let match):
+            DuelView(match: match, onReturnToHome: router.showHome)
+                .id(ObjectIdentifier(match))
         }
+    }
+
+    private func openFriends() -> Bool {
+        TapFeedback.play()
+        guard router.services.gameCenter.isSignedIn else { return false }
+        router.isFriendsPresented = true
+        return true
     }
 
     private func openSettings() {

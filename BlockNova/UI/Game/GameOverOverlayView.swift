@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GameOverOverlayView: View {
     let presentation: GameOverPresentation
+    var replayTitle = "Tekrar oyna"
     let onReplay: () -> Void
     let onHome: () -> Void
 
@@ -11,8 +12,7 @@ struct GameOverOverlayView: View {
 
     var body: some View {
         ZStack {
-            Color(\.veil, of: theme)
-                .ignoresSafeArea()
+            DimBackground(theme: theme)
 
             VStack(spacing: 16) {
                 Text("Oyun bitti")
@@ -30,7 +30,7 @@ struct GameOverOverlayView: View {
 
                 record
 
-                PrimaryButton(title: "Tekrar oyna", fontSize: 20, action: onReplay)
+                PrimaryButton(title: replayTitle, fontSize: 20, action: onReplay)
                     .padding(.top, 6)
 
                 Button(action: onHome) {
@@ -46,7 +46,7 @@ struct GameOverOverlayView: View {
             .padding(.top, 30)
             .padding(.bottom, 16)
             .frame(maxWidth: 330)
-            .background { card }
+            .background { CardBackground(theme: theme) }
             .scaleEffect(isRevealed ? 1 : 0.7)
             .opacity(isRevealed ? 1 : 0)
             .padding(.horizontal, 24)
@@ -84,15 +84,6 @@ struct GameOverOverlayView: View {
                 .font(theme.font(15, .body))
                 .foregroundStyle(Color(\.soft, of: theme))
         }
-    }
-
-    private var card: some View {
-        RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-            .fill(LinearGradient(colors: theme.card.map { Color(uiColor: $0) }, startPoint: .top, endPoint: .bottom))
-            .overlay {
-                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-                    .strokeBorder(Color(\.cardBorder, of: theme), lineWidth: theme.isLight ? 6 : 2)
-            }
     }
 }
 

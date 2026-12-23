@@ -1,6 +1,6 @@
 // Sahne ölçüleri. Ekran boyutu değişince yeni bir değer üretilir; global durum tutulmaz.
 
-import UIKit
+import SwiftUI
 
 struct SceneMetrics: Equatable {
     /// Skor göstergesinin (InGameHUDView) kapladığı yükseklik.
@@ -53,5 +53,19 @@ struct SceneMetrics: Equatable {
     /// Parmak parçayı kapatmasın diye parça bu kadar yukarıda taşınır.
     func dragLift(for shape: BlockShape) -> CGFloat {
         cell * max(2.2, CGFloat(shape.rowSpan) / 2 + 1)
+    }
+}
+
+extension SceneMetrics {
+    /// Sahne güvenli alanın dışına da taşar; ölçü tüm ekrandır.
+    init(_ proxy: GeometryProxy) {
+        let insets = proxy.safeAreaInsets
+        self.init(
+            size: CGSize(
+                width: proxy.size.width + insets.leading + insets.trailing,
+                height: proxy.size.height + insets.top + insets.bottom
+            ),
+            insets: UIEdgeInsets(top: insets.top, left: insets.leading, bottom: insets.bottom, right: insets.trailing)
+        )
     }
 }

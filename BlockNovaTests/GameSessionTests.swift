@@ -11,7 +11,7 @@ struct GameSessionTests {
         return GameSession(
             saves: saves,
             highScores: HighScoreStore(defaults: defaults, cloud: nil),
-            dispenser: ShapeDispenser(generator: SeededGenerator(state: 1))
+            pieces: ShapeDispenser(generator: SeededGenerator(state: 1))
         )
     }
 

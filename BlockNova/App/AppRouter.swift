@@ -6,28 +6,75 @@ final class AppRouter {
         case loading
         case home
         case game(GameScreenModel)
+        case duel(DuelMatch)
     }
 
     private(set) var screen = Screen.loading
     var isSettingsPresented = false
+    var isFriendsPresented = false
+    /// Yükleme sürerken gelen istek; ekran açılınca oynatılır.
+    @ObservationIgnored private var hasPendingChallenge = false
 
     @ObservationIgnored let services: AppServices
 
     init(services: AppServices = AppServices()) {
         self.services = services
+        services.challenges.onPlayRequest = { [weak self] in self?.openChallenge() }
+        services.matchmaking.onMatch = { [weak self] in self?.showDuel($0) }
+        services.matchmaking.canAcceptInvite = { [weak self] in self?.isDueling == false }
     }
 
     var isInGame: Bool {
         if case .game = screen { true } else { false }
     }
 
-    func showHome() {
-        isSettingsPresented = false
-        screen = .home
+    /// Süren bir düello var mı? Sonuç ekranı sayılmaz.
+    private var isDueling: Bool {
+        if case .duel(let match) = screen { !match.isOver } else { false }
     }
 
-    func showGame() {
+    /// Yükleme sürerken davet kabul edildiyse düello ekranı korunur.
+    func finishLoading() {
+        guard case .loading = screen else { return }
+        #if DEBUG
+        if DuelDemo.isRequested { return showDuel(DuelDemo.start()) }
+        #endif
+        showHome()
+    }
+
+    func showDuel(_ transport: any DuelTransport) {
+        leaveScreen()
+        screen = .duel(DuelMatch(transport: transport))
+    }
+
+    func showHome() {
+        leaveScreen()
+        screen = .home
+        if hasPendingChallenge { showGame(.challenge) }
+    }
+
+    func showGame(_ mode: GameMode = .solo) {
+        leaveScreen()
+        hasPendingChallenge = false
+        screen = .game(GameScreenModel(services: services, theme: SettingsManager.shared.theme, mode: mode))
+    }
+
+    /// Games uygulamasından gelen "Oyna".
+    func openChallenge() {
+        if case .loading = screen {
+            hasPendingChallenge = true
+        } else if !isDueling {
+            showGame(.challenge)
+        }
+    }
+
+    private func leaveScreen() {
+        switch screen {
+        case .game(let model): model.leave()
+        case .duel(let match): match.leave()
+        case .loading, .home: break
+        }
         isSettingsPresented = false
-        screen = .game(GameScreenModel(services: services, theme: SettingsManager.shared.theme))
+        isFriendsPresented = false
     }
 }

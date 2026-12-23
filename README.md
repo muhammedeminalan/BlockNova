@@ -94,6 +94,7 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Canlı skor animasyonlu oyun içi HUD
 - iCloud + local fallback high score senkronu
 - Game Center liderlik tablosu entegrasyonu
+- Arkadaşlarla canlı 1v1 düello ve meydan okuma (iOS 26+), kendi sunucumuz olmadan
 - Oyun state kalıcılığı (arka plan/kapanış sonrası devam)
 - Müzik, ses efekti ve titreşim ayarları
 

@@ -4,10 +4,27 @@
 import GameKit
 import OSLog
 
-final class GameCenterService {
+protocol ScoreSubmitting: AnyObject {
+    func submit(_ score: Int, mode: GameMode)
+}
+
+final class GameCenterService: ScoreSubmitting {
     private static let leaderboardID = "com.novablock.highscore"
+    /// Gizli tablo. Her gönderim bir deneme hakkı harcar; açılış eşitlemesi buraya asla skor göndermez.
+    private static let challengeLeaderboardID = "com.novablock.challenge"
+
+    static func leaderboardIDs(for mode: GameMode) -> [String] {
+        switch mode {
+        case .solo: [leaderboardID]
+        case .challenge: [leaderboardID, challengeLeaderboardID]
+        }
+    }
+
+    /// Oyuncu Game Center'a girince bir kez çağrılır.
+    var onSignIn: (() -> Void)?
 
     private let highScores: HighScoreStore
+    private var didSignIn = false
     private let logger = Logger(subsystem: "BlockNova", category: "GameCenter")
 
     init(highScores: HighScoreStore) {
@@ -31,23 +48,26 @@ final class GameCenterService {
             UIApplication.shared.topViewController?.present(controller, animated: true)
         } else if isSignedIn {
             Task { await syncBestScore() }
+            guard !didSignIn else { return }
+            didSignIn = true
+            onSignIn?()
         } else if let errorMessage {
             logger.info("Game Center girişi yapılmadı: \(errorMessage)")
         }
     }
 
-    func submit(_ score: Int) {
+    func submit(_ score: Int, mode: GameMode) {
         guard isSignedIn, score > 0 else { return }
-        Task {
-            do {
-                try await GKLeaderboard.submitScore(
-                    score,
-                    context: 0,
-                    player: GKLocalPlayer.local,
-                    leaderboardIDs: [Self.leaderboardID]
-                )
-            } catch {
-                logger.error("Skor gönderilemedi: \(error.localizedDescription)")
+        // Ayrı ayrı gider: bir tablodaki hata diğerinin skorunu düşürmesin.
+        for id in Self.leaderboardIDs(for: mode) {
+            Task {
+                do {
+                    try await GKLeaderboard.submitScore(
+                        score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id]
+                    )
+                } catch {
+                    logger.error("Skor gönderilemedi (\(id)): \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -71,14 +91,14 @@ final class GameCenterService {
             let (entry, _) = try await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
             let remote = entry?.score ?? 0
             highScores.record(remote)
-            if highScores.best > remote { submit(highScores.best) }
+            if highScores.best > remote { submit(highScores.best, mode: .solo) }
         } catch {
             logger.info("Rekor eşitlenemedi: \(error.localizedDescription)")
         }
     }
 }
 
-private extension UIApplication {
+extension UIApplication {
     var topViewController: UIViewController? {
         let window = connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow }

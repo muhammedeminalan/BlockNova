@@ -5,6 +5,8 @@ struct HomeView: View {
     let onPlay: () -> Void
     /// Liderlik tablosu açılamadıysa false döner.
     let onOpenLeaderboard: () -> Bool
+    /// Giriş yoksa false döner.
+    let onOpenFriends: () -> Bool
     let onOpenSettings: () -> Void
 
     @Environment(\.theme) private var theme
@@ -33,8 +35,9 @@ struct HomeView: View {
                     .frame(maxWidth: 280)
                     .padding(.bottom, 28)
 
-                HStack(spacing: 64) {
+                HStack(spacing: 36) {
                     RoundButton(title: "Liderlik", symbol: "trophy.fill") { showsSignInHint = !onOpenLeaderboard() }
+                    RoundButton(title: "Arkadaşlar", symbol: "person.2.fill") { showsSignInHint = !onOpenFriends() }
                     RoundButton(title: "Ayarlar", symbol: "gearshape.fill", action: onOpenSettings)
                 }
                 .padding(.bottom, 20)
@@ -47,7 +50,7 @@ struct HomeView: View {
         .alert("Game Center'a giriş yapılmamış", isPresented: $showsSignInHint) {
             Button("Tamam", role: .cancel) {}
         } message: {
-            Text("Liderlik tablosu için iPhone Ayarları > Game Center bölümünden giriş yap.")
+            Text("Liderlik tablosu ve arkadaşlarınla oynamak için iPhone Ayarları > Game Center bölümünden giriş yap.")
         }
     }
 }
@@ -77,15 +80,15 @@ private struct RoundButton: View {
 }
 
 #Preview("Nova") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
 }
 
 #Preview("Jöle") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
         .environment(\.theme, .jole)
 }
 
 #Preview("Kristal") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
         .environment(\.theme, .kristal)
 }
