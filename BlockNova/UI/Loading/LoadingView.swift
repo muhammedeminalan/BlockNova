@@ -6,6 +6,7 @@ struct LoadingView: View {
 
     @Environment(\.theme) private var theme
     @State private var visibleBlocks = 0
+    @State private var showsLaunchColor = true
 
     private static let blockCount = 7
 
@@ -25,7 +26,14 @@ struct LoadingView: View {
                 }
             }
             .padding(.horizontal, 24)
+
+            // iOS açılış ekranını uygulama çalışmadan çizer, seçilen temayı bilemez.
+            // Aynı renkle başlayıp temaya geçmek ani renk değişimini önler.
+            Color(.launchBackground)
+                .ignoresSafeArea()
+                .opacity(showsLaunchColor ? 1 : 0)
         }
+        .onAppear { withAnimation(.easeOut(duration: 0.3)) { showsLaunchColor = false } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Yükleniyor")
         .task {
