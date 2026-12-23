@@ -98,7 +98,7 @@ final class GameCenterService: ScoreSubmitting {
     }
 }
 
-private extension UIApplication {
+extension UIApplication {
     var topViewController: UIViewController? {
         let window = connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow }

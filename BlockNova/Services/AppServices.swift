@@ -7,6 +7,7 @@ final class AppServices {
     let highScores: HighScoreStore
     let gameCenter: GameCenterService
     let challenges = ChallengeService()
+    let matchmaking = MatchmakingService()
     let scores: any ScoreSubmitting
 
     /// `scores` testte sahte alıcıyla değiştirilir.
@@ -20,6 +21,9 @@ final class AppServices {
         let gameCenter = GameCenterService(highScores: highScores)
         self.gameCenter = gameCenter
         self.scores = scores ?? gameCenter
-        gameCenter.onSignIn = { [challenges] in challenges.startListening() }
+        gameCenter.onSignIn = { [challenges, matchmaking] in
+            challenges.startListening()
+            matchmaking.startListening()
+        }
     }
 }

@@ -133,6 +133,29 @@ struct RecordPill: View {
     }
 }
 
+/// Oyunun üstüne açılan kartların arkasındaki karartma.
+struct DimBackground: View {
+    let theme: Theme
+
+    var body: some View {
+        (theme.isLight ? Color(red: 0.35, green: 0.27, blue: 0.67).opacity(0.5) : Color.black.opacity(0.7))
+            .ignoresSafeArea()
+    }
+}
+
+struct CardBackground: View {
+    let theme: Theme
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+            .fill(LinearGradient(colors: theme.card.map { Color(uiColor: $0) }, startPoint: .top, endPoint: .bottom))
+            .overlay {
+                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+                    .strokeBorder(Color(\.cardBorder, of: theme), lineWidth: theme.isLight ? 6 : 2)
+            }
+    }
+}
+
 /// Tema bloklarını SwiftUI içinde gösterir.
 struct BlockImage: View {
     let theme: Theme

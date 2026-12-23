@@ -5,8 +5,8 @@ struct HomeView: View {
     let onPlay: () -> Void
     /// Liderlik tablosu açılamadıysa false döner.
     let onOpenLeaderboard: () -> Bool
-    /// nil ise düğme görünmez. Giriş yoksa false döner.
-    var onOpenFriends: (() -> Bool)?
+    /// Giriş yoksa false döner.
+    let onOpenFriends: () -> Bool
     let onOpenSettings: () -> Void
 
     @Environment(\.theme) private var theme
@@ -35,11 +35,9 @@ struct HomeView: View {
                     .frame(maxWidth: 280)
                     .padding(.bottom, 28)
 
-                HStack(spacing: onOpenFriends == nil ? 64 : 36) {
+                HStack(spacing: 36) {
                     RoundButton(title: "Liderlik", symbol: "trophy.fill") { showsSignInHint = !onOpenLeaderboard() }
-                    if let onOpenFriends {
-                        RoundButton(title: "Arkadaşlar", symbol: "person.2.fill") { showsSignInHint = !onOpenFriends() }
-                    }
+                    RoundButton(title: "Arkadaşlar", symbol: "person.2.fill") { showsSignInHint = !onOpenFriends() }
                     RoundButton(title: "Ayarlar", symbol: "gearshape.fill", action: onOpenSettings)
                 }
                 .padding(.bottom, 20)
@@ -82,15 +80,15 @@ private struct RoundButton: View {
 }
 
 #Preview("Nova") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
 }
 
 #Preview("Jöle") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
         .environment(\.theme, .jole)
 }
 
 #Preview("Kristal") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
         .environment(\.theme, .kristal)
 }

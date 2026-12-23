@@ -13,6 +13,8 @@ enum SceneLayer {
 
 final class GameScene: SKScene {
     var onGameOver: (() -> Void)?
+    /// Her geçerli hamleden sonra çağrılır.
+    var onMove: (() -> Void)?
     /// İlk kare ekrana çıkınca bir kez çağrılır.
     var onFirstFrame: (() -> Void)?
     private var frameCount = 0
@@ -44,6 +46,7 @@ final class GameScene: SKScene {
 
     private static let dealKey = "deal"
     private static let gameOverKey = "gameOver"
+    private static let resetKey = "reset"
 
     init(session: GameSession, theme: Theme) {
         self.session = session
@@ -133,7 +136,7 @@ final class GameScene: SKScene {
     // MARK: - Sürükleme
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard dragged == nil, !session.isGameOver, let metrics, let touch = touches.first else { return }
+        guard dragged == nil, !session.isGameOver, !session.isPaused, let metrics, let touch = touches.first else { return }
         let location = touch.location(in: self)
         let hit = pieces.first { piece in
             let center = metrics.slotCenter(piece.slot)
@@ -171,6 +174,7 @@ final class GameScene: SKScene {
             piece.removeFromParent()
             let dropped = piece.originCellCenter(cell: metrics?.cell ?? 0)
             present(outcome, droppedAt: dropped, origin: origin)
+            onMove?()
         } else {
             HapticManager.impact(.light)
             sounds.play(.invalid)
@@ -232,14 +236,26 @@ final class GameScene: SKScene {
         }
         if outcome.didBreakRecord {
             sounds.play(.record)
-            showRecordBanner()
+            showBanner("YENİ REKOR!")
         }
         if outcome.didDealNewTray {
             // İki dağıtım üst üste gelirse aynı anahtar sayesinde yalnızca sonuncusu çalışır.
             run(.sequence([.wait(forDuration: 0.25), .run { [weak self] in self?.dealPieces() }]), withKey: Self.dealKey)
             settleTime = max(settleTime, 0.6)
         }
+        if outcome.didResetBoard { presentReset(after: settleTime) }
         if session.isGameOver { announceGameOver(after: settleTime + 0.45) }
+    }
+
+    /// Düelloda hamle kalmayınca. Oturumdaki tahta zaten boştur; oyuncu bu sırada oynadıysa o hamle de çizilir.
+    private func presentReset(after delay: TimeInterval) {
+        run(.sequence([.wait(forDuration: delay), .run { [weak self] in
+            guard let self, let boardNode else { return }
+            HapticManager.notification(.warning)
+            sounds.play(.invalid)
+            boardNode.render(session.board)
+            showBanner("TAHTA YENİLENDİ  −\(DuelRules.stuckPenalty)")
+        }]), withKey: Self.resetKey)
     }
 
     private func presentClear(_ outcome: MoveOutcome) {
@@ -304,9 +320,11 @@ final class GameScene: SKScene {
         ]))
     }
 
-    private func showRecordBanner() {
+    private func showBanner(_ text: String) {
         guard let boardNode, let metrics else { return }
-        let banner = floatingText("YENİ REKOR!", size: metrics.cell * 0.55)
+        let banner = floatingText(text, size: TextArt.fittedSize(
+            text, theme: theme, size: metrics.cell * 0.55, maxWidth: size.width * 0.86
+        ))
         banner.position = CGPoint(x: size.width / 2, y: boardNode.position.y - metrics.boardSide / 2 - metrics.cell * 0.75)
         banner.setScale(0.4)
         addChild(banner)

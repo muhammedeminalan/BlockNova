@@ -12,8 +12,7 @@ struct GameOverOverlayView: View {
 
     var body: some View {
         ZStack {
-            (theme.isLight ? Color(red: 0.35, green: 0.27, blue: 0.67).opacity(0.5) : Color.black.opacity(0.7))
-                .ignoresSafeArea()
+            DimBackground(theme: theme)
 
             VStack(spacing: 16) {
                 Text("Oyun bitti")
@@ -47,7 +46,7 @@ struct GameOverOverlayView: View {
             .padding(.top, 30)
             .padding(.bottom, 16)
             .frame(maxWidth: 330)
-            .background { card }
+            .background { CardBackground(theme: theme) }
             .scaleEffect(isRevealed ? 1 : 0.7)
             .opacity(isRevealed ? 1 : 0)
             .padding(.horizontal, 24)
@@ -85,15 +84,6 @@ struct GameOverOverlayView: View {
                 .font(theme.font(15, .body))
                 .foregroundStyle(Color(\.soft, of: theme))
         }
-    }
-
-    private var card: some View {
-        RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-            .fill(LinearGradient(colors: theme.card.map { Color(uiColor: $0) }, startPoint: .top, endPoint: .bottom))
-            .overlay {
-                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-                    .strokeBorder(Color(\.cardBorder, of: theme), lineWidth: theme.isLight ? 6 : 2)
-            }
     }
 }
 

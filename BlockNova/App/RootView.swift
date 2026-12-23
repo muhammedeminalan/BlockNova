@@ -16,13 +16,17 @@ struct RootView: View {
             }
             .sheet(isPresented: $router.isFriendsPresented) {
                 FriendsView(
-                    hasActiveChallenge: router.services.challenges.hasActiveChallenge,
-                    onCreate: {
+                    hasActiveChallenge: ChallengeService.isSupported ? router.services.challenges.hasActiveChallenge : nil,
+                    onInvite: {
+                        TapFeedback.play(.medium)
+                        return router.services.matchmaking.showInviter()
+                    },
+                    onCreateChallenge: {
                         TapFeedback.play(.medium)
                         router.isFriendsPresented = false
                         router.services.challenges.showCreator()
                     },
-                    onPlay: {
+                    onPlayChallenge: {
                         TapFeedback.play(.medium)
                         router.showGame(.challenge)
                     }
@@ -46,7 +50,7 @@ struct RootView: View {
     private var content: some View {
         switch router.screen {
         case .loading:
-            LoadingView(onFinish: router.showHome)
+            LoadingView(onFinish: router.finishLoading)
         case .home:
             HomeView(
                 highScore: router.services.highScores.best,
@@ -58,23 +62,22 @@ struct RootView: View {
                     TapFeedback.play()
                     return router.services.gameCenter.showLeaderboard()
                 },
-                onOpenFriends: friendsAction,
+                onOpenFriends: openFriends,
                 onOpenSettings: openSettings
             )
         case .game(let model):
             GameContainerView(model: model, onReturnToHome: router.showHome, onOpenSettings: openSettings)
+        case .duel(let match):
+            DuelView(match: match, onReturnToHome: router.showHome)
+                .id(ObjectIdentifier(match))
         }
     }
 
-    /// Meydan okuma iOS 26 ister; daha eskisinde düğme hiç görünmez.
-    private var friendsAction: (() -> Bool)? {
-        guard ChallengeService.isSupported else { return nil }
-        return {
-            TapFeedback.play()
-            guard router.services.gameCenter.isSignedIn else { return false }
-            router.isFriendsPresented = true
-            return true
-        }
+    private func openFriends() -> Bool {
+        TapFeedback.play()
+        guard router.services.gameCenter.isSignedIn else { return false }
+        router.isFriendsPresented = true
+        return true
     }
 
     private func openSettings() {

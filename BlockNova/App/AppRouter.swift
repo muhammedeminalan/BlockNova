@@ -6,6 +6,7 @@ final class AppRouter {
         case loading
         case home
         case game(GameScreenModel)
+        case duel(DuelMatch)
     }
 
     private(set) var screen = Screen.loading
@@ -19,10 +20,31 @@ final class AppRouter {
     init(services: AppServices = AppServices()) {
         self.services = services
         services.challenges.onPlayRequest = { [weak self] in self?.openChallenge() }
+        services.matchmaking.onMatch = { [weak self] in self?.showDuel($0) }
+        services.matchmaking.canAcceptInvite = { [weak self] in self?.isDueling == false }
     }
 
     var isInGame: Bool {
         if case .game = screen { true } else { false }
+    }
+
+    /// Süren bir düello var mı? Sonuç ekranı sayılmaz.
+    private var isDueling: Bool {
+        if case .duel(let match) = screen { !match.isOver } else { false }
+    }
+
+    /// Yükleme sürerken davet kabul edildiyse düello ekranı korunur.
+    func finishLoading() {
+        guard case .loading = screen else { return }
+        #if DEBUG
+        if DuelDemo.isRequested { return showDuel(DuelDemo.start()) }
+        #endif
+        showHome()
+    }
+
+    func showDuel(_ transport: any DuelTransport) {
+        leaveScreen()
+        screen = .duel(DuelMatch(transport: transport))
     }
 
     func showHome() {
@@ -41,13 +63,17 @@ final class AppRouter {
     func openChallenge() {
         if case .loading = screen {
             hasPendingChallenge = true
-        } else {
+        } else if !isDueling {
             showGame(.challenge)
         }
     }
 
     private func leaveScreen() {
-        if case .game(let model) = screen { model.leave() }
+        switch screen {
+        case .game(let model): model.leave()
+        case .duel(let match): match.leave()
+        case .loading, .home: break
+        }
         isSettingsPresented = false
         isFriendsPresented = false
     }

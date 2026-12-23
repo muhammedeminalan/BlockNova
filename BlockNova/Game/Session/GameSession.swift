@@ -23,6 +23,8 @@ struct MoveOutcome {
     let didClearBoard: Bool
     let didBreakRecord: Bool
     let didDealNewTray: Bool
+    /// Hamle kalmadığı için tahta boşaltıldı (yalnızca düello).
+    let didResetBoard: Bool
 }
 
 @Observable
@@ -36,27 +38,37 @@ final class GameSession {
     private(set) var score = 0
     private(set) var streak = 0
     private(set) var isGameOver = false
+    /// Açıkken hamle yapılamaz.
+    @ObservationIgnored var isPaused = false
 
     private var movesSinceClear = 0
     /// Oyun başlarken geçerli olan rekor; "yeni rekor" buna göre belirlenir.
     private var recordToBeat = 0
 
-    @ObservationIgnored private var dispenser: ShapeDispenser
+    @ObservationIgnored private var pieces: any PieceSource
+    @ObservationIgnored private let stuckRule: StuckRule
     /// nil ise oyun kaydedilmez ve kayıttan açılmaz.
     @ObservationIgnored private let saves: GameSaveStore?
-    private let highScores: HighScoreStore
+    /// nil ise skor rekora sayılmaz.
+    private let highScores: HighScoreStore?
 
-    var highScore: Int { highScores.best }
+    var highScore: Int { highScores?.best ?? 0 }
     var isNewRecord: Bool { score > recordToBeat }
     /// Şu anki kombonun puan çarpanı.
     var multiplier: Int { ScoreRules.multiplier(forStreak: streak) }
     /// Seri bozulmadan çizgi kırmadan yapılabilecek hamle sayısı.
     var streakMovesLeft: Int { max(0, Self.streakGraceMoves - movesSinceClear) }
 
-    init(saves: GameSaveStore?, highScores: HighScoreStore, dispenser: ShapeDispenser = ShapeDispenser()) {
+    init(
+        saves: GameSaveStore?,
+        highScores: HighScoreStore?,
+        pieces: any PieceSource = ShapeDispenser(),
+        stuckRule: StuckRule = .endGame
+    ) {
         self.saves = saves
         self.highScores = highScores
-        self.dispenser = dispenser
+        self.pieces = pieces
+        self.stuckRule = stuckRule
 
         if let saved = saves?.load() {
             restore(saved)
@@ -70,16 +82,16 @@ final class GameSession {
         score = 0
         streak = 0
         movesSinceClear = 0
-        recordToBeat = highScores.best
+        recordToBeat = highScore
         isGameOver = false
-        dispenser.reset()
-        tray = dispenser.nextSet(for: board)
+        pieces.reset()
+        tray = pieces.nextSet(for: board, streak: streak)
         saves?.delete()
     }
 
     /// Geçersiz hamlede nil döner ve hiçbir şey değişmez.
     func place(slot: Int, at origin: GridPoint) -> MoveOutcome? {
-        guard !isGameOver, tray.indices.contains(slot), let type = tray[slot] else { return nil }
+        guard !isGameOver, !isPaused, tray.indices.contains(slot), let type = tray[slot] else { return nil }
         let shape = type.shape
         guard board.place(shape, at: origin) else { return nil }
         tray[slot] = nil
@@ -96,12 +108,14 @@ final class GameSession {
         var linePoints = ScoreRules.points(forClearing: lines.count) * multiplier
         if didClearBoard { linePoints += ScoreRules.boardClearBonus }
         score += ScoreRules.points(forPlacing: shape.cells.count) + linePoints
-        highScores.record(score)
+        highScores?.record(score)
 
         let needsDeal = tray.allSatisfy { $0 == nil }
-        if needsDeal { tray = dispenser.nextSet(for: board, streak: streak) }
+        if needsDeal { tray = pieces.nextSet(for: board, streak: streak) }
 
-        updateGameOver()
+        // Çarpan, sıfırlamadan önceki seriye aittir.
+        let moveMultiplier = multiplier
+        let didResetBoard = resolveStuck()
         if isGameOver { saves?.delete() } else { save() }
 
         return MoveOutcome(
@@ -109,11 +123,12 @@ final class GameSession {
             lines: lines,
             cleared: cleared,
             linePoints: linePoints,
-            multiplier: multiplier,
+            multiplier: moveMultiplier,
             didClearBoard: didClearBoard,
             // İlk oyunda her hamle "rekor" sayılmasın.
             didBreakRecord: !hadBrokenRecord && isNewRecord && recordToBeat > 0,
-            didDealNewTray: needsDeal
+            didDealNewTray: needsDeal,
+            didResetBoard: didResetBoard
         )
     }
 
@@ -129,8 +144,25 @@ final class GameSession {
         }
     }
 
-    private func updateGameOver() {
-        isGameOver = !tray.contains { type in type.map { board.hasRoom(for: $0.shape) } ?? false }
+    private var hasMove: Bool {
+        tray.contains { type in type.map { board.hasRoom(for: $0.shape) } ?? false }
+    }
+
+    /// Tahta boşaltıldıysa true döner.
+    private func resolveStuck() -> Bool {
+        guard !hasMove else { return false }
+        switch stuckRule {
+        case .endGame:
+            isGameOver = true
+            return false
+        case .clearBoard(let penalty):
+            // Her parça boş tahtaya sığar.
+            board = GameBoard()
+            score = max(0, score - penalty)
+            streak = 0
+            movesSinceClear = 0
+            return true
+        }
     }
 
     private func save() {
@@ -153,13 +185,13 @@ final class GameSession {
         score = saved.score
         streak = saved.streak
         movesSinceClear = saved.movesSinceClear
-        recordToBeat = saved.recordToBeat ?? highScores.best
-        highScores.record(saved.score)
+        recordToBeat = saved.recordToBeat ?? highScore
+        highScores?.record(saved.score)
 
         tray = Array(saved.tray.prefix(Self.traySize))
         tray += Array(repeating: nil, count: Self.traySize - tray.count)
-        if tray.allSatisfy({ $0 == nil }) { tray = dispenser.nextSet(for: board) }
-        updateGameOver()
+        if tray.allSatisfy({ $0 == nil }) { tray = pieces.nextSet(for: board, streak: streak) }
+        _ = resolveStuck()
         if isGameOver { saves?.delete() }
     }
 }

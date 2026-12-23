@@ -75,7 +75,7 @@ struct ChallengeTests {
         router.services.challenges.onPlayRequest?()
         #expect(currentGame(router) == nil)
 
-        router.showHome()
+        router.finishLoading()
         #expect(currentGame(router)?.mode == .challenge)
 
         router.showHome()
