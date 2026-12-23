@@ -16,7 +16,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | Oyun kuralları | `Game/` | Tahta, şekiller, puan, parça seçimi, oturum. UIKit/SpriteKit kullanmaz |
 | Servisler | `Services/` | Kayıt, rekor (iCloud), Game Center, ses, titreşim, ayarlar |
 | Sahne | `UI/Scenes`, `UI/Nodes` | Dokunma → hamle, hamle sonucu → animasyon |
-| Tema | `UI/Theme` | Nova, Jöle, Kristal: renkler, yazılar, blok ve arka plan çizimleri |
+| Tema | `UI/Theme` | Yedi tema: renkler, yazılar, blok, maskot ve arka plan çizimleri |
 | Efektler | `UI/Effects` | Kırılma, parçacık ve kombo yazıları; her temanın kendi dosyası var |
 | Ekranlar | `UI/Home`, `UI/Game`, `UI/Settings`, `UI/Loading` | SwiftUI |
 
@@ -39,6 +39,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 - Tema yalnızca görünüm ve sestir; kuralları, puanı ve kaydı etkilemez. Oyun ortasında değişebilir.
 - Çizimler kodla yapılır ve `TileTextures` içinde bir kez dokuya çevrilir.
 - Ses dosyalarının adı `<tema>-<efekt>.wav` ve `<tema>-music.wav` biçimindedir. Eksik dosyayı `ThemeTests` yakalar.
+- Aslan, Kartal, Kanarya ve Fırtına `+Fan` dosyalarında, `FanScenery` ve `MascotArt` içinde çizilir. Çizimler ve sesler özgündür; kulüp adı, arması, sloganı ya da marşı eklenmez.
 - Uygulama simgesi temayı izler (`Services/AppIcon.swift`). Yeni simge, projedeki `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` ayarına da yazılır.
 - Oyuncu kendi müziğini dinliyorsa oyun müziği susar.
 
@@ -50,7 +51,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | Parça sıklığı ve zorluk | `Game/Logic/ShapeDispenser.swift` |
 | Parça araması | `Game/Logic/BoardMask.swift` |
 | Yeni şekil | `Game/Models/BlockShape.swift` + `Theme.colorIndex(for:)` |
-| Tema renkleri, yazı tipi | `UI/Theme/Theme.swift` |
+| Tema renkleri, yazı tipi | `UI/Theme/Theme.swift`, `Theme+Fan.swift` |
 | Blok ve tahta görünümü | `UI/Theme/TileArt.swift` |
 | Kırılma efekti | `UI/Effects/ClearEffects+<Tema>.swift` |
 | Sesler ve müzik | `Tools/generate_sounds.py`, sonra `python3 Tools/generate_sounds.py` |

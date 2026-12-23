@@ -74,6 +74,10 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 |:---------:|:---------------:|:-------:|:---------:|
 | <img src="screenshot/tema-nova.png" width="170"/> | <img src="screenshot/tema-jole.png" width="170"/> | <img src="screenshot/tema-kristal.png" width="170"/> | <img src="screenshot/oyun-sonu.png" width="170"/> |
 
+| Aslan | Kartal | Kanarya | Fırtına |
+|:-----:|:------:|:-------:|:-------:|
+| <img src="screenshot/tema-aslan.png" width="170"/> | <img src="screenshot/tema-kartal.png" width="170"/> | <img src="screenshot/tema-kanarya.png" width="170"/> | <img src="screenshot/tema-firtina.png" width="170"/> |
+
 </div>
 
 ---
@@ -83,7 +87,7 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 - 8x8 oyun tahtası ve akıcı sürükle-bırak deneyimi
 - 47 farklı blok şekli (çizgi, dikdörtgen, L, T, S/Z, köşe, çapraz)
 - Her üçlünün mutlaka bir çözümü var: dağıtıcı bunu kanıtlamadan parça vermez
-- Üç tema: Nova (varsayılan), Jöle ve Kristal; Ayarlar’dan, oyun sırasında da değişir
+- Yedi tema: Nova (varsayılan), Jöle, Kristal, Aslan, Kartal, Kanarya ve Fırtına; Ayarlar’dan, oyun sırasında da değişir
 - Ana ekrandaki uygulama simgesi seçilen temaya göre değişir
 - Her temaya özel kırılma animasyonu, kombo yazısı, ses efektleri ve arka plan müziği
 - Üst üste çizgi kırdıkça 8 kata kadar büyüyen kombo çarpanı, tahta boşaltma ödülü
