@@ -5,114 +5,106 @@ struct GameOverOverlayView: View {
     let onReplay: () -> Void
     let onHome: () -> Void
 
-    @State private var reveal = false
-    @State private var pulse = false
-    @State private var displayedScore = 0
+    @Environment(\.theme) private var theme
+    @State private var isRevealed = false
+    @State private var displayedScore: Double = 0
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.62)
+            (theme.isLight ? Color(red: 0.35, green: 0.27, blue: 0.67).opacity(0.5) : Color.black.opacity(0.7))
                 .ignoresSafeArea()
 
-            GameOverBackgroundGlowView()
-                .opacity(reveal ? 1.0 : 0.0)
+            VStack(spacing: 16) {
+                Text("Oyun bitti")
+                    .font(theme.font(27))
+                    .foregroundStyle(Color(\.ink, of: theme))
+                    .accessibilityAddTraits(.isHeader)
 
-            VStack(spacing: 18) {
-                GameOverHeaderView()
+                blocks
 
-                GameOverScoreSectionView(
-                    displayedScore: displayedScore,
-                    pulse: pulse
-                )
+                RollingNumber(value: displayedScore)
+                    .font(theme.font(50))
+                    .foregroundStyle(Color(\.accent, of: theme))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Skor \(presentation.score)")
 
-                GameOverRecordSectionView(presentation: presentation)
+                record
 
-                GameOverActionButtonsView(
-                    onReplay: onReplay,
-                    onHome: onHome
-                )
+                PrimaryButton(title: "Tekrar oyna", fontSize: 20, action: onReplay)
+                    .padding(.top, 6)
+
+                Button(action: onHome) {
+                    Text("Ana menü")
+                        .font(theme.font(15, .body))
+                        .foregroundStyle(Color(\.ink, of: theme))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 32)
+            .padding(.top, 30)
+            .padding(.bottom, 16)
+            .frame(maxWidth: 330)
+            .background { card }
+            .scaleEffect(isRevealed ? 1 : 0.7)
+            .opacity(isRevealed ? 1 : 0)
             .padding(.horizontal, 24)
-            .padding(.vertical, 30)
-            .frame(maxWidth: 360)
-            .frame(minHeight: 520)
-            .background(cardBackground)
-            .overlay(cardBorder)
-            .shadow(color: Color.black.opacity(0.45), radius: 36, x: 0, y: 20)
-            .scaleEffect(reveal ? 1.0 : 0.92)
-            .opacity(reveal ? 1.0 : 0.0)
-            .animation(
-                .spring(response: 0.45, dampingFraction: 0.82),
-                value: reveal
-            )
-            .padding(.horizontal, 20)
         }
         .onAppear {
-            startEntrance()
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.68)) { isRevealed = true }
+            withAnimation(.easeOut(duration: 1).delay(0.35)) { displayedScore = Double(presentation.score) }
         }
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.08, green: 0.10, blue: 0.22).opacity(0.95),
-                        Color(red: 0.06, green: 0.07, blue: 0.18).opacity(0.98),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
+    private var blocks: some View {
+        HStack(spacing: 18) {
+            ForEach(Array([0, 2, 4].enumerated()), id: \.offset) { index, color in
+                BlockImage(theme: theme, color: color, side: 54)
+                    .rotationEffect(.degrees(Double(index - 1) * 10))
+                    .offset(y: index == 1 ? -8 : 0)
+                    .scaleEffect(isRevealed ? 1 : 0.01)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.5).delay(0.35 + Double(index) * 0.15), value: isRevealed)
+            }
+        }
+        .padding(.top, 8)
     }
 
-    private var cardBorder: some View {
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-            .stroke(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.0, green: 0.83, blue: 1.0).opacity(0.48),
-                        Color.white.opacity(0.14),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1.2
-            )
-    }
-
-    private func startEntrance() {
-        guard !reveal else { return }
-        reveal = true
-        pulse = true
-
-        displayedScore = 0
-        withAnimation(.easeOut(duration: 0.85)) {
-            displayedScore = presentation.score
+    @ViewBuilder
+    private var record: some View {
+        if presentation.isNewRecord {
+            Label("Yeni rekor!", systemImage: "crown.fill")
+                .font(theme.font(16))
+                .foregroundStyle(Color(\.accent, of: theme))
+                .padding(.vertical, 8)
+                .padding(.horizontal, 16)
+                .background(Color(\.accent, of: theme).opacity(0.16), in: PanelShape(theme: theme))
+        } else {
+            Text("En yüksek \(presentation.highScore, format: .number)")
+                .font(theme.font(15, .body))
+                .foregroundStyle(Color(\.soft, of: theme))
         }
     }
+
+    private var card: some View {
+        RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+            .fill(LinearGradient(colors: theme.card.map { Color(uiColor: $0) }, startPoint: .top, endPoint: .bottom))
+            .overlay {
+                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+                    .strokeBorder(Color(\.cardBorder, of: theme), lineWidth: theme.isLight ? 6 : 2)
+            }
+    }
 }
 
-#Preview("Game Over") {
+#Preview("Nova") {
     GameOverOverlayView(
-        presentation: GameOverPresentation(
-            score: 1240,
-            highScore: 1980,
-            isNewRecord: false
-        ),
-        onReplay: {},
-        onHome: {}
+        presentation: GameOverPresentation(score: 1240, highScore: 1980, isNewRecord: false), onReplay: {}, onHome: {}
     )
 }
 
-#Preview("New Record") {
+#Preview("Jöle, rekor") {
     GameOverOverlayView(
-        presentation: GameOverPresentation(
-            score: 2400,
-            highScore: 2400,
-            isNewRecord: true
-        ),
-        onReplay: {},
-        onHome: {}
+        presentation: GameOverPresentation(score: 2400, highScore: 2400, isNewRecord: true), onReplay: {}, onHome: {}
     )
+    .environment(\.theme, .jole)
 }

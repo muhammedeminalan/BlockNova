@@ -1,20 +1,25 @@
-import Combine
-import Foundation
-import UIKit
+import Observation
 
-@MainActor
-final class AppRouter: ObservableObject {
+@Observable
+final class AppRouter {
     enum Screen {
         case loading
         case home
-        case game
+        case game(GameScreenModel)
     }
 
-    @Published var screen: Screen = .loading
-    @Published var isSettingsPresented = false
-    @Published var gameSessionID = UUID()
+    private(set) var screen = Screen.loading
+    var isSettingsPresented = false
 
-    weak var presenter: UIViewController?
+    @ObservationIgnored let services: AppServices
+
+    init(services: AppServices = AppServices()) {
+        self.services = services
+    }
+
+    var isInGame: Bool {
+        if case .game = screen { true } else { false }
+    }
 
     func showHome() {
         isSettingsPresented = false
@@ -23,15 +28,6 @@ final class AppRouter: ObservableObject {
 
     func showGame() {
         isSettingsPresented = false
-        gameSessionID = UUID()
-        screen = .game
-    }
-
-    func openSettings() {
-        isSettingsPresented = true
-    }
-
-    func closeSettings() {
-        isSettingsPresented = false
+        screen = .game(GameScreenModel(services: services, theme: SettingsManager.shared.theme))
     }
 }

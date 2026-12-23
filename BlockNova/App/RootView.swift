@@ -1,71 +1,57 @@
 import SwiftUI
 
 struct RootView: View {
-    @EnvironmentObject private var router: AppRouter
+    @Bindable var router: AppRouter
+    @State private var settings = SettingsManager.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ZStack {
-            content
-            GameCenterPresenterResolver { presenter in
-                router.presenter = presenter
+        content
+            .fullScreenCover(isPresented: $router.isSettingsPresented) {
+                SettingsView(
+                    settings: settings,
+                    onClose: { router.isSettingsPresented = false },
+                    onReturnToHome: router.isInGame ? { router.showHome() } : nil
+                )
             }
-            .frame(width: 0, height: 0)
-            .allowsHitTesting(false)
-        }
-        .fullScreenCover(isPresented: $router.isSettingsPresented) {
-            SettingsView(
-                viewModel: SettingsViewModel(
-                    onClose: { router.closeSettings() }
-                ),
-                showsReturnToHomeButton: router.screen == .game,
-                onReturnToHome: router.screen == .game ? { router.showHome() } : nil
-            )
-            .interactiveDismissDisabled()
-        }
+            .environment(\.theme, settings.theme)
+            // Durum çubuğu ve uyarılar temanın zemininde okunur kalsın.
+            .preferredColorScheme(settings.theme.isLight ? .light : .dark)
+            .onChange(of: settings.theme, initial: true) { SoundPlayer.shared.use(settings.theme) }
+            .onChange(of: settings.isMusicEnabled) { SoundPlayer.shared.updateMusic() }
+            .onChange(of: scenePhase, initial: true) { SoundPlayer.shared.setActive(scenePhase == .active) }
+            .task { await SoundPlayer.shared.observeOtherAudio() }
+            .task {
+                router.services.gameCenter.signIn()
+                await router.services.highScores.observeCloudChanges()
+            }
     }
 
     @ViewBuilder
     private var content: some View {
         switch router.screen {
         case .loading:
-            LoadingView(
-                viewModel: LoadingViewModel(
-                    presenterProvider: { [weak router] in router?.presenter },
-                    onFinish: { [weak router] in
-                        Task { @MainActor in
-                            router?.showHome()
-                        }
-                    }
-                )
-            )
+            LoadingView(onFinish: router.showHome)
         case .home:
             HomeView(
-                viewModel: HomeViewModel(),
+                highScore: router.services.highScores.best,
                 onPlay: {
-                    HapticManager.impact(.medium)
+                    TapFeedback.play(.medium)
                     router.showGame()
                 },
                 onOpenLeaderboard: {
-                    HapticManager.impact(.light)
-                    guard let presenter = router.presenter else { return }
-                    GameManager.showLeaderboard(from: presenter)
+                    TapFeedback.play()
+                    return router.services.gameCenter.showLeaderboard()
                 },
-                onOpenSettings: {
-                    HapticManager.impact(.light)
-                    router.openSettings()
-                }
+                onOpenSettings: openSettings
             )
-        case .game:
-            GameContainerView(
-                onReturnToHome: {
-                    router.showHome()
-                },
-                onOpenSettings: {
-                    HapticManager.impact(.light)
-                    router.openSettings()
-                }
-            )
-            .id(router.gameSessionID)
+        case .game(let model):
+            GameContainerView(model: model, onReturnToHome: router.showHome, onOpenSettings: openSettings)
         }
+    }
+
+    private func openSettings() {
+        TapFeedback.play()
+        router.isSettingsPresented = true
     }
 }
