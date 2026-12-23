@@ -18,7 +18,7 @@ struct GameSessionTests {
     /// Hata: patlama sürerken konan ikinci parça aynı satırı tekrar puanlıyordu.
     @Test func clearedLineIsScoredOnlyOnce() throws {
         let session = makeSession(SavedGame(
-            score: 0, board: GameBoard(["XXXXXXX"]), tray: [.single, .single, .single]
+            score: 0, board: GameBoard(["XXXXXXX", "X"]), tray: [.single, .single, .single]
         ))
         let first = try #require(session.place(slot: 0, at: GridPoint(0, 7)))
         #expect(first.lines.count == 1)
@@ -58,6 +58,30 @@ struct GameSessionTests {
             _ = session.place(slot: slot, at: origin)
             #expect(session.streak == (move < 3 ? 1 : 0))
         }
+    }
+
+    @Test func comboMultipliesLinePoints() throws {
+        let session = makeSession(SavedGame(
+            score: 0, board: GameBoard(["XXXXXXX", "XXXXXXX", "X"]), tray: [.single, .single, .single]
+        ))
+        #expect(try #require(session.place(slot: 0, at: GridPoint(0, 7))).linePoints == 100)
+        let second = try #require(session.place(slot: 1, at: GridPoint(1, 7)))
+        #expect(second.multiplier == 2)
+        #expect(second.linePoints == 200)
+        #expect(second.didClearBoard == false)
+        #expect(session.score == 310)
+    }
+
+    @Test func emptyingTheBoardGivesABonus() throws {
+        let session = makeSession(SavedGame(score: 0, board: GameBoard(["XXXXXXX"]), tray: [.single, .single, .single]))
+        let outcome = try #require(session.place(slot: 0, at: GridPoint(0, 7)))
+        #expect(outcome.didClearBoard)
+        #expect(outcome.linePoints == 100 + ScoreRules.boardClearBonus)
+    }
+
+    @Test func multiplierHasALimit() {
+        #expect(ScoreRules.multiplier(forStreak: 0) == 1)
+        #expect(ScoreRules.multiplier(forStreak: 99) == ScoreRules.maxMultiplier)
     }
 
     @Test func invalidMoveChangesNothing() {

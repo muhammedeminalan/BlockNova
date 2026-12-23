@@ -5,8 +5,9 @@ import SwiftUI
 struct InGameHUDView: View {
     let score: Int
     let highScore: Int
-    let streak: Int
-    /// Serinin bozulmasına kaç hamle kaldı.
+    /// Kombo çarpanı; 1 ise gösterilmez.
+    let multiplier: Int
+    /// Kombonun bozulmasına kaç hamle kaldı.
     let streakMovesLeft: Int
     let onSettingsTap: () -> Void
 
@@ -56,9 +57,10 @@ struct InGameHUDView: View {
 
     @ViewBuilder
     private var streakRow: some View {
-        if streak > 1 {
+        if multiplier > 1 {
             HStack(spacing: 10) {
-                Text("Seri ×\(streak)")
+                Text("Kombo ×\(multiplier)")
+                    .contentTransition(.numericText())
                     .font(theme.font(14, .body))
                 HStack(spacing: 5) {
                     ForEach(0..<GameSession.streakGraceMoves, id: \.self) { index in
@@ -71,7 +73,7 @@ struct InGameHUDView: View {
             .foregroundStyle(Color(\.accent, of: theme))
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Seri \(streak), bozulmasına \(streakMovesLeft) hamle")
+            .accessibilityLabel("Kombo \(multiplier), bozulmasına \(streakMovesLeft) hamle")
         }
     }
 
@@ -106,6 +108,6 @@ struct RollingNumber: View, Animatable {
 #Preview {
     ZStack {
         BackdropView(theme: .nova)
-        InGameHUDView(score: 8760, highScore: 20000, streak: 3, streakMovesLeft: 2, onSettingsTap: {})
+        InGameHUDView(score: 8760, highScore: 20000, multiplier: 3, streakMovesLeft: 2, onSettingsTap: {})
     }
 }

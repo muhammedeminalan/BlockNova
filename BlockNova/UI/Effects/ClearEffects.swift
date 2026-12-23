@@ -60,7 +60,11 @@ final class ClearEffects {
             guard let self else { return }
             backdrop.react(lineCount: count)
             if !reduceMotion { board.shake(CGFloat(count) * 4 * unit) }
-            if count > 1 { celebrate(lineCount: count) }
+            if outcome.didClearBoard {
+                celebrate(lineCount: 4)
+            } else if count > 1 {
+                celebrate(lineCount: count)
+            }
         }]))
     }
 

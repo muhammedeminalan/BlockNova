@@ -1,21 +1,22 @@
+// Puanlar. Asıl kazanç birden çok çizgiyi birlikte kırmaktan ve kombo sürdürmekten gelir.
+
 nonisolated enum ScoreRules {
+    /// Kombo çarpanı burada durur; sınırsız olsaydı tek uzun seri bütün rekorları anlamsızlaştırırdı.
+    static let maxMultiplier = 8
+    /// Tahtayı tamamen boşaltma ödülü.
+    static let boardClearBonus = 1000
+
     static func points(forPlacing cellCount: Int) -> Int {
-        switch cellCount {
-        case ...0: 0
-        case 1...2: cellCount * 5
-        case 3...4: cellCount * 8
-        case 5...9: cellCount * 12
-        default: cellCount * 15
-        }
+        max(0, cellCount) * 5
     }
 
+    /// 1 → 100, 2 → 300, 3 → 600, 4 → 1000, 5 → 1500...
     static func points(forClearing lineCount: Int) -> Int {
-        switch lineCount {
-        case ...0: 0
-        case 1: 100
-        case 2: 300
-        case 3: 600
-        default: 1000 + (lineCount - 4) * 200
-        }
+        lineCount > 0 ? 100 * lineCount * (lineCount + 1) / 2 : 0
+    }
+
+    /// Üst üste kaçıncı kırılma ise o kadar katı.
+    static func multiplier(forStreak streak: Int) -> Int {
+        min(max(1, streak), maxMultiplier)
     }
 }

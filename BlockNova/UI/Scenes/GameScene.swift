@@ -246,8 +246,9 @@ final class GameScene: SKScene {
         HapticManager.impact(.heavy)
         sounds.play(.clear)
         // Rekorun kendi ezgisi var; ikisi birden çalmasın.
-        if outcome.lines.count >= 2, !outcome.didBreakRecord { sounds.play(.combo) }
-        if outcome.lines.count >= 3 { HapticManager.notification(.success) }
+        let isBig = outcome.lines.count >= 2 || outcome.didClearBoard
+        if isBig, !outcome.didBreakRecord { sounds.play(.combo) }
+        if outcome.lines.count >= 3 || outcome.didClearBoard { HapticManager.notification(.success) }
 
         effects?.play(outcome)
         run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.showPraise(for: outcome) }]))
@@ -273,8 +274,7 @@ final class GameScene: SKScene {
         let limit = metrics.boardSide * 0.28
         let center = CGPoint(x: size.width / 2, y: boardNode.position.y + min(limit, max(-limit, height)))
 
-        var word = theme.comboWord(lineCount: outcome.lines.count)
-        if word == nil, outcome.streak.isMultiple(of: 5) { word = "SERİ ×\(outcome.streak)!" }
+        let word = outcome.didClearBoard ? "TERTEMİZ!" : theme.comboWord(lineCount: outcome.lines.count)
         if let word {
             let node = ComboWord.make(word, theme: theme, size: metrics.cell * 1.15, maxWidth: size.width * 0.86)
             node.position = CGPoint(x: center.x, y: center.y + metrics.cell * 0.2)
@@ -282,7 +282,12 @@ final class GameScene: SKScene {
             addChild(node)
         }
 
-        let points = floatingText("+\(outcome.linePoints)", size: metrics.cell * (word == nil ? 0.76 : 0.58))
+        // Çarpan, puanın neden büyüdüğünü gösterir.
+        let combo = outcome.multiplier > 1 ? "KOMBO ×\(outcome.multiplier)  " : ""
+        let text = "\(combo)+\(outcome.linePoints)"
+        let points = floatingText(text, size: TextArt.fittedSize(
+            text, theme: theme, size: metrics.cell * (word == nil ? 0.76 : 0.58), maxWidth: size.width * 0.86
+        ))
         points.position = CGPoint(x: center.x, y: center.y - (word == nil ? 0 : metrics.cell * 1.15))
         points.setScale(0.4)
         addChild(points)

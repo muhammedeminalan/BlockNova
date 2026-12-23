@@ -22,7 +22,7 @@ struct GameContainerView: View {
                 InGameHUDView(
                     score: model.session.score,
                     highScore: model.session.highScore,
-                    streak: model.session.streak,
+                    multiplier: model.session.multiplier,
                     streakMovesLeft: model.session.streakMovesLeft,
                     onSettingsTap: onOpenSettings
                 )

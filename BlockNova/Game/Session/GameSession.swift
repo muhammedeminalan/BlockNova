@@ -17,9 +17,10 @@ struct MoveOutcome {
     let placed: [Tile]
     let lines: CompletedLines
     let cleared: [Tile]
+    /// Kırılan çizgilerin puanı; kombo çarpanı ve tahta boşaltma ödülü dahil.
     let linePoints: Int
-    /// Üst üste çizgi kırma serisi.
-    let streak: Int
+    let multiplier: Int
+    let didClearBoard: Bool
     let didBreakRecord: Bool
     let didDealNewTray: Bool
 }
@@ -46,6 +47,8 @@ final class GameSession {
 
     var highScore: Int { highScores.best }
     var isNewRecord: Bool { score > recordToBeat }
+    /// Şu anki kombonun puan çarpanı.
+    var multiplier: Int { ScoreRules.multiplier(forStreak: streak) }
     /// Seri bozulmadan çizgi kırmadan yapılabilecek hamle sayısı.
     var streakMovesLeft: Int { max(0, Self.streakGraceMoves - movesSinceClear) }
 
@@ -88,12 +91,14 @@ final class GameSession {
         updateStreak(didClear: !lines.isEmpty)
 
         let hadBrokenRecord = isNewRecord
-        let linePoints = ScoreRules.points(forClearing: lines.count)
+        let didClearBoard = !lines.isEmpty && board.isEmpty
+        var linePoints = ScoreRules.points(forClearing: lines.count) * multiplier
+        if didClearBoard { linePoints += ScoreRules.boardClearBonus }
         score += ScoreRules.points(forPlacing: shape.cells.count) + linePoints
         highScores.record(score)
 
         let needsDeal = tray.allSatisfy { $0 == nil }
-        if needsDeal { tray = dispenser.nextSet(for: board) }
+        if needsDeal { tray = dispenser.nextSet(for: board, streak: streak) }
 
         updateGameOver()
         if isGameOver { saves.delete() } else { save() }
@@ -103,7 +108,8 @@ final class GameSession {
             lines: lines,
             cleared: cleared,
             linePoints: linePoints,
-            streak: streak,
+            multiplier: multiplier,
+            didClearBoard: didClearBoard,
             // İlk oyunda her hamle "rekor" sayılmasın.
             didBreakRecord: !hadBrokenRecord && isNewRecord && recordToBeat > 0,
             didDealNewTray: needsDeal
