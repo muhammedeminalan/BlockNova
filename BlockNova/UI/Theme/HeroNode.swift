@@ -1,4 +1,5 @@
-// Ana ekranın ortasındaki canlandırma: Nova'da yıldız ve yörüngesi, Jöle'de zıplayan bloklar, Kristal'de taşlar.
+// Ana ekranın ortasındaki canlandırma: Nova'da yıldız ve yörüngesi, Jöle'de zıplayan bloklar,
+// Kristal'de taşlar, diğerlerinde maskot.
 
 import SpriteKit
 
@@ -10,6 +11,7 @@ final class HeroNode: SKNode {
     private var time: CGFloat = 0
     private var blocks: [SKSpriteNode] = []
     private var accents: [SKSpriteNode] = []
+    private var mascot: MascotNode?
 
     init(theme: Theme) {
         self.theme = theme
@@ -18,6 +20,7 @@ final class HeroNode: SKNode {
         case .nova: buildNova()
         case .jole: buildJole()
         case .kristal: buildKristal()
+        case .aslan, .kartal, .kanarya, .firtina: buildMascot()
         }
         advance(by: 0)
     }
@@ -31,16 +34,37 @@ final class HeroNode: SKNode {
         case .nova: moveNova()
         case .jole: moveJole()
         case .kristal: moveKristal()
+        case .aslan, .kartal, .kanarya, .firtina: moveMascot()
         }
     }
 
     @discardableResult
     private func addBlock(_ color: Int, side: CGFloat, z: CGFloat = 0) -> SKSpriteNode {
-        let block = SKSpriteNode(texture: SKTexture(image: TileArt.image(theme, color: theme.palette[color], side: side)))
+        let block = SKSpriteNode(texture: SKTexture(image: TileArt.image(theme, color: color, side: side)))
         block.zPosition = z
         addChild(block)
         blocks.append(block)
         return block
+    }
+
+    // MARK: - Maskot
+
+    private static let companions: [(x: CGFloat, y: CGFloat, color: Int)] = [(-138, 92, 0), (140, 84, 3), (-146, -66, 1), (146, -74, 5)]
+
+    private func buildMascot() {
+        for item in Self.companions { addBlock(item.color, side: 44) }
+        let mascot = MascotNode(theme: theme)
+        mascot.zPosition = 1
+        addChild(mascot)
+        self.mascot = mascot
+    }
+
+    private func moveMascot() {
+        for (index, item) in Self.companions.enumerated() {
+            blocks[index].position = CGPoint(x: item.x, y: item.y - sin(time * 1.7 + CGFloat(index) * 1.6) * 8)
+            blocks[index].zRotation = -sin(time + CGFloat(index)) * 0.22
+        }
+        mascot?.advance(to: time)
     }
 
     // MARK: - Nova

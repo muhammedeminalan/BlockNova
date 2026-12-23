@@ -14,6 +14,10 @@ final class ParticleField: SKNode {
         case glint
         /// Kendi ekseninde döner.
         case coin
+        /// Büyüyerek dağılan duman.
+        case smoke
+        /// Uçtuğu yöne bakar; dokusu sağa dönüktür.
+        case dart
     }
 
     struct Motion {
@@ -96,6 +100,12 @@ final class ParticleField: SKNode {
         case .coin:
             particle.turn += particle.motion.spin * dt
             node.xScale = abs(cos(particle.turn)) * 0.9 + 0.1
+        case .smoke:
+            node.alpha = 0.4 * (1 - progress)
+            node.setScale(0.5 + progress * 1.5)
+        case .dart:
+            node.zRotation = atan2(velocity.dy, velocity.dx)
+            node.yScale = velocity.dx < 0 ? -1 : 1
         }
     }
 }

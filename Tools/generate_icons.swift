@@ -1,9 +1,9 @@
-// Uygulama simgelerini çizer; renkler ve kristal, oyunun kendi tema kodundan gelir.
+// Uygulama simgelerini çizer; renkler, kristal ve maskotlar, oyunun kendi tema kodundan gelir.
 //
 // Proje kökünde, bir simülatör açıkken:
 //   mkdir -p /tmp/icons && cp Tools/generate_icons.swift /tmp/icons/main.swift
 //   xcrun -sdk iphonesimulator swiftc -swift-version 6 -default-isolation MainActor -target arm64-apple-ios18.0-simulator \
-//     /tmp/icons/main.swift BlockNova/UI/Theme/{Theme,Drawing,TileArt}.swift BlockNova/Game/Models/*.swift \
+//     /tmp/icons/main.swift BlockNova/UI/Theme/{Theme,Theme+Fan,Drawing,TileArt,TileArt+Fan,MascotArt}.swift BlockNova/Game/Models/*.swift \
 //     BlockNova/Game/Logic/GameBoard.swift -o /tmp/icons/run
 //   xcrun simctl spawn booted /tmp/icons/run "$PWD/BlockNova/Resources/Assets.xcassets"
 
@@ -15,7 +15,7 @@ struct Rng { var s: UInt64; mutating func next() -> CGFloat { s = s &* 636413622
 
 func tile(_ t: Theme, _ color: Int, _ center: CGPoint, _ side: CGFloat, _ angle: CGFloat = 0, _ c: CGContext) {
     c.saveGState(); c.translateBy(x: center.x, y: center.y); c.rotate(by: angle * .pi / 180); c.translateBy(x: -side / 2, y: -side / 2)
-    TileArt.draw(t, color: t.palette[color], side: side, in: c); c.restoreGState()
+    TileArt.draw(t, color: color, side: side, in: c); c.restoreGState()
 }
 func fade(_ colors: [UIColor], _ center: CGPoint, _ r: CGFloat, _ c: CGContext) {
     c.saveGState(); c.addEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)); c.clip()
@@ -99,6 +99,11 @@ func shadow(_ m: CGPoint, _ w: CGFloat, _ h: CGFloat, _ color: UIColor, _ c: CGC
     c.saveGState(); c.translateBy(x: m.x, y: m.y); c.scaleBy(x: w, y: h); fade([color, color.withAlphaComponent(0)], .zero, 1, c); c.restoreGState()
 }
 
+/// Oyundaki maskotu büyütüp ortalar.
+func mascot(_ id: Theme.ID, _ m: CGPoint, _ scale: CGFloat, _ c: CGContext) {
+    c.saveGState(); c.translateBy(x: m.x, y: m.y); c.scaleBy(x: scale, y: scale); MascotArt.draw(id, in: c); c.restoreGState()
+}
+
 // MARK: simgeler
 func drawIcon(_ t: Theme, _ c: CGContext) {
     let m = CGPoint(x: S / 2, y: S / 2)
@@ -117,11 +122,37 @@ func drawIcon(_ t: Theme, _ c: CGContext) {
         kristalBack(c, m); fade([hex(0xFF6F8F, 0.6), hex(0xFF6F8F, 0)], m, S * 0.52, c)
         tile(t, 0, m, 690, 0, c)
         sparkle(CGPoint(x: S * 0.3, y: S * 0.27), 128, .white, c); sparkle(CGPoint(x: S * 0.76, y: S * 0.74), 56, hex(0xFFF0C4), c); sparkle(CGPoint(x: S * 0.84, y: S * 0.2), 40, hex(0xFFE3A0), c)
+    case .aslan:
+        c.radial([hex(0xC8102E), hex(0x8A0B25), hex(0x3D0410)], center: m, radius: S * 0.75)
+        for x in [0.04, 0.96] as [CGFloat] { fade([hex(0xFF8A1C, 0.8), hex(0xFF3A1C, 0.25), hex(0xFF3A1C, 0)], CGPoint(x: S * x, y: S * 0.98), S * 0.48, c) }
+        fade([hex(0xFFD98A, 0.45), hex(0xFFD98A, 0)], m, S * 0.55, c)
+        mascot(.aslan, CGPoint(x: m.x, y: m.y + 8), 3.75, c)
+    case .kartal:
+        c.linear([hex(0xFFFFFF), hex(0xDCDEE5), hex(0xAEB1BC)], from: .zero, to: CGPoint(x: 0, y: S))
+        c.at(m.x, m.y, angle: -0.32) { for i in stride(from: -4, to: 5, by: 2) { c.fill(UIBezierPath(rect: CGRect(x: CGFloat(i) * 170, y: -S, width: 170, height: S * 2)), UIColor.white.withAlphaComponent(0.55)) } }
+        c.polygon(hex(0x8F929E), (0, S * 0.86), (S * 0.26, S * 0.7), (S * 0.5, S * 0.84), (S * 0.78, S * 0.68), (S, S * 0.82), (S, S), (0, S))
+        mascot(.kartal, CGPoint(x: m.x, y: m.y + 20), 3.65, c)
+    case .kanarya:
+        c.linear([hex(0xFFF04A), hex(0xFFDF1A), hex(0xFFB81A)], from: .zero, to: CGPoint(x: 0, y: S))
+        for i in 0..<14 { let a = CGFloat(i) * .pi / 7, w: CGFloat = 0.1, R = S * 1.1
+            c.fill(Drawing.polygon([m, CGPoint(x: m.x + cos(a - w) * R, y: m.y + sin(a - w) * R), CGPoint(x: m.x + cos(a + w) * R, y: m.y + sin(a + w) * R)]), UIColor.white.withAlphaComponent(0.34)) }
+        fade([UIColor.white, UIColor.white.withAlphaComponent(0.6), UIColor.white.withAlphaComponent(0)], m, S * 0.5, c)
+        c.fill(UIBezierPath(rect: CGRect(x: 0, y: S * 0.86, width: S, height: S * 0.14)), hex(0x12389C))
+        mascot(.kanarya, CGPoint(x: m.x, y: m.y + 10), 3.85, c)
+    case .firtina:
+        c.linear([hex(0x5C1030), hex(0x4A2350), hex(0x1D4A73)], from: .zero, to: CGPoint(x: 0, y: S))
+        fade([hex(0x6FD0F7, 0.45), hex(0x6FD0F7, 0)], CGPoint(x: m.x, y: S * 0.42), S * 0.5, c)
+        var r = Rng(s: 5)
+        for _ in 0..<40 { let x = r.next() * S * 1.1, y = r.next() * S * 0.8
+            c.stroke(Drawing.path { $0.move(to: CGPoint(x: x, y: y)); $0.addLine(to: CGPoint(x: x - 12, y: y + 62)) }, hex(0xCDEAFF, 0.28), width: 6) }
+        c.at(m.x + 10, S * 0.6, angle: -0.05) { c.scaleBy(x: 3.7, y: 3.7); MascotArt.boat(c) }
+        for (i, wave) in [(0.70, 0x74D3F2), (0.765, 0x3FB4E8), (0.85, 0x1F6FB5)].enumerated() as EnumeratedSequence<[(CGFloat, UInt32)]> {
+            c.at(-20, S * wave.0) { MascotArt.water(c, width: S + 40, depth: S * 0.4, length: 430, height: 25, color: hex(wave.1), phase: CGFloat(i) * 2) } }
     }
 }
 let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true; format.preferredRange = .standard
 for theme in Theme.all {
-    let name = ["jole": "AppIcon-Jole", "kristal": "AppIcon-Kristal"][theme.id.rawValue] ?? "AppIcon"
+    let name = theme.id == .nova ? "AppIcon" : "AppIcon-\(theme.id.rawValue.prefix(1).uppercased())\(theme.id.rawValue.dropFirst())"
     let image = UIGraphicsImageRenderer(size: CGSize(width: S, height: S), format: format).image { drawIcon(theme, $0.cgContext) }
     let file = "\(CommandLine.arguments[1])/\(name).appiconset/\(name).png"
     try! image.pngData()!.write(to: URL(fileURLWithPath: file))

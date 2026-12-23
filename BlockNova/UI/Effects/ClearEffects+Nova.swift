@@ -31,10 +31,7 @@ extension ClearEffects {
     }
 
     func sendBeams(along lines: CompletedLines) {
-        let middle = CGFloat(GameBoard.size - 1) / 2
-        let beams = lines.rows.map { (CGPoint(x: 0, y: (middle - CGFloat($0)) * metrics.cell), CGFloat(0)) }
-            + lines.cols.map { (CGPoint(x: (CGFloat($0) - middle) * metrics.cell, y: 0), CGFloat.pi / 2) }
-        for (position, rotation) in beams {
+        for (position, rotation) in lanes(of: lines) {
             let beam = sprite(art.spark, size: metrics.cell, color: UIColor(hex: 0xFFF3D6), at: position, additive: true)
             beam.zRotation = rotation
             beam.alpha = 0.85
@@ -50,11 +47,6 @@ extension ClearEffects {
 
     func shockwave() {
         ring(at: .zero, from: 20, to: 420, color: UIColor(hex: 0xFFD9A0), duration: 0.8, isWave: true)
-        guard !reduceMotion else { return }
-        let flash = SKSpriteNode(color: UIColor(hex: 0xFFF1D9), size: metrics.size)
-        flash.position = CGPoint(x: metrics.size.width / 2 - metrics.boardCenter.x, y: metrics.size.height / 2 - metrics.boardCenter.y)
-        flash.alpha = 0.38
-        particles.addChild(flash)
-        flash.run(.sequence([.fadeOut(withDuration: 0.4), .removeFromParent()]))
+        flash(UIColor(hex: 0xFFF1D9), alpha: 0.38)
     }
 }
