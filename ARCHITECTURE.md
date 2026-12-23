@@ -39,6 +39,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 - Tema yalnızca görünüm ve sestir; kuralları, puanı ve kaydı etkilemez. Oyun ortasında değişebilir.
 - Çizimler kodla yapılır ve `TileTextures` içinde bir kez dokuya çevrilir.
 - Ses dosyalarının adı `<tema>-<efekt>.wav` ve `<tema>-music.wav` biçimindedir. Eksik dosyayı `ThemeTests` yakalar.
+- Uygulama simgesi temayı izler (`Services/AppIcon.swift`). Yeni simge, projedeki `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` ayarına da yazılır.
 - Oyuncu kendi müziğini dinliyorsa oyun müziği susar.
 
 ## Neyi nerede değiştirmeliyim?

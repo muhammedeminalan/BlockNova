@@ -40,6 +40,14 @@ struct ThemeTests {
         }
     }
 
+    /// Pakette olmayan simge adı, değişikliği sessizce başarısız yapar.
+    @Test func everyThemeIconIsBundled() throws {
+        let icons = try #require(Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any])
+        let alternates = try #require(icons["CFBundleAlternateIcons"] as? [String: Any])
+        #expect(icons["CFBundlePrimaryIcon"] != nil)
+        #expect(Set(alternates.keys) == Set(Theme.all.compactMap(AppIcon.alternateName)))
+    }
+
     @Test func comboWordsStartAtTwoLines() {
         for theme in Theme.all {
             #expect(theme.comboWord(lineCount: 1) == nil)

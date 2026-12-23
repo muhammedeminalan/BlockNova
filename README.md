@@ -84,6 +84,7 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 - 47 farklı blok şekli (çizgi, dikdörtgen, L, T, S/Z, köşe, çapraz)
 - Her üçlünün mutlaka bir çözümü var: dağıtıcı bunu kanıtlamadan parça vermez
 - Üç tema: Nova (varsayılan), Jöle ve Kristal; Ayarlar’dan, oyun sırasında da değişir
+- Ana ekrandaki uygulama simgesi seçilen temaya göre değişir
 - Her temaya özel kırılma animasyonu, kombo yazısı, ses efektleri ve arka plan müziği
 - Üst üste çizgi kırdıkça 8 kata kadar büyüyen kombo çarpanı, tahta boşaltma ödülü
 - Canlı skor animasyonlu oyun içi HUD
