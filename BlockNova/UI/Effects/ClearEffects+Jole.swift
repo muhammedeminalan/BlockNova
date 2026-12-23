@@ -33,11 +33,11 @@ extension ClearEffects {
         board.wobble(around: point)
     }
 
-    func confettiRain() {
+    func confettiRain(_ colors: [UIColor]? = nil) {
         let top = metrics.size.height - metrics.boardCenter.y
         for _ in 0..<70 {
             let strip = sprite(
-                art.confetti, size: 1, color: theme.palette.randomElement(),
+                art.confetti, size: 1, color: (colors ?? theme.palette).randomElement(),
                 at: CGPoint(x: .random(in: -0.5...0.5) * metrics.size.width, y: top + .random(in: 10...160))
             )
             let length = CGFloat.random(in: 10...18) * unit

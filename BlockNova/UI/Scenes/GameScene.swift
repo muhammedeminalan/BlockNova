@@ -321,6 +321,10 @@ final class GameScene: SKScene {
         case .nova: TextArt.Style(fill: [.white], glow: theme.accent)
         case .jole: TextArt.Style(fill: [theme.accent], outline: .white, outlineWidth: size * 0.28)
         case .kristal: TextArt.Style(fill: [theme.ink], outline: UIColor(hex: 0x2C0514), outlineWidth: size * 0.2)
+        case .aslan: TextArt.Style(fill: [theme.accent], outline: UIColor(hex: 0x5E0014), outlineWidth: size * 0.26)
+        case .kartal: TextArt.Style(fill: [theme.ink], outline: .white, outlineWidth: size * 0.26)
+        case .kanarya: TextArt.Style(fill: [theme.accent], outline: .white, outlineWidth: size * 0.28)
+        case .firtina: TextArt.Style(fill: [theme.ink], outline: UIColor(hex: 0x5C0C26), outlineWidth: size * 0.26)
         }
         let node = SKSpriteNode(texture: TextArt.texture(text, font: theme.uiFont(size), style: style))
         node.zPosition = SceneLayer.popup

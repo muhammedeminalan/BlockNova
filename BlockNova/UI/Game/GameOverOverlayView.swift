@@ -11,7 +11,7 @@ struct GameOverOverlayView: View {
 
     var body: some View {
         ZStack {
-            (theme.isLight ? Color(red: 0.35, green: 0.27, blue: 0.67).opacity(0.5) : Color.black.opacity(0.7))
+            Color(\.veil, of: theme)
                 .ignoresSafeArea()
 
             VStack(spacing: 16) {

@@ -8,7 +8,15 @@ enum TextArt {
         var fill: [UIColor]
         var outline: UIColor?
         var outlineWidth: CGFloat = 0
+        /// Konturun da dışında kalan ikinci çizgi.
+        var rim: UIColor?
+        var rimWidth: CGFloat = 0
         var glow: UIColor?
+
+        /// Üst üste konunca yazının bütününü veren, aynı boyda üç katman.
+        var rimLayer: Style { Style(fill: [], outlineWidth: outlineWidth, rim: rim, rimWidth: rimWidth) }
+        var outlineLayer: Style { Style(fill: [], outline: outline, outlineWidth: outlineWidth, rimWidth: rimWidth) }
+        var fillLayer: Style { Style(fill: fill, outlineWidth: outlineWidth, rimWidth: rimWidth) }
     }
 
     static func width(_ text: String, font: UIFont) -> CGFloat {
@@ -22,7 +30,7 @@ enum TextArt {
 
     static func texture(_ text: String, font: UIFont, style: Style) -> SKTexture {
         let glyphs = path(text, font: font)
-        let padding = max(style.outlineWidth, style.glow == nil ? 0 : font.pointSize * 0.5) + 2
+        let padding = max(style.outlineWidth, style.rimWidth, style.glow == nil ? 0 : font.pointSize * 0.5) + 2
         let size = CGSize(width: width(text, font: font) + padding * 2, height: font.lineHeight + padding * 2)
         return Drawing.texture(size: size) { context in
             // Harf yolları y yukarı, tuval y aşağı.
@@ -32,7 +40,9 @@ enum TextArt {
             if let glow = style.glow {
                 context.fill(shape, glow, glow: font.pointSize * 0.45)
             }
+            if let rim = style.rim { context.stroke(shape, rim, width: style.rimWidth) }
             if let outline = style.outline { context.stroke(shape, outline, width: style.outlineWidth) }
+            guard !style.fill.isEmpty else { return }
             context.clipped(to: shape) {
                 let box = letters.boundingBox
                 let colors = style.fill.count == 1 ? [style.fill[0], style.fill[0]] : style.fill

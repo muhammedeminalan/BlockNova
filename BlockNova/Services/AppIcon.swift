@@ -9,6 +9,10 @@ enum AppIcon {
         case .nova: nil
         case .jole: "AppIcon-Jole"
         case .kristal: "AppIcon-Kristal"
+        case .aslan: "AppIcon-Aslan"
+        case .kartal: "AppIcon-Kartal"
+        case .kanarya: "AppIcon-Kanarya"
+        case .firtina: "AppIcon-Firtina"
         }
     }
 

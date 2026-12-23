@@ -1,6 +1,6 @@
 // Oyunun görünümü. Tema yalnızca görseldir; kuralları, skoru ve kaydı etkilemez.
 //
-// Yeni tema: ID'ye ekle, aşağıda tanımla. Derleyici çizim ve efekt dosyalarında eksik kalan yerleri gösterir.
+// Yeni tema: ID'ye ekle, aşağıda ya da Theme+Fan.swift içinde tanımla. Derleyici çizim ve efekt dosyalarında eksik kalan yerleri gösterir.
 
 import SwiftUI
 import UIKit
@@ -8,7 +8,7 @@ import UIKit
 nonisolated struct Theme: Identifiable, Equatable, Sendable {
     /// rawValue ayarlara yazılır; adları değiştirmek oyuncunun seçimini sıfırlar.
     enum ID: String, CaseIterable, Sendable {
-        case nova, jole, kristal
+        case nova, jole, kristal, aslan, kartal, kanarya, firtina
     }
 
     let id: ID
@@ -41,6 +41,10 @@ nonisolated struct Theme: Identifiable, Equatable, Sendable {
         case .nova: nova
         case .jole: jole
         case .kristal: kristal
+        case .aslan: aslan
+        case .kartal: kartal
+        case .kanarya: kanarya
+        case .firtina: firtina
         }
     }
 
@@ -115,6 +119,14 @@ nonisolated extension Theme {
             .system(size, weight: weight == .display ? .heavy : .semibold, design: .rounded)
         case .kristal:
             .system(size, weight: weight == .display ? .heavy : .semibold, design: .serif)
+        case .aslan:
+            .named(weight == .display ? "Superclarendon-Black" : "Superclarendon-Bold", size)
+        case .kartal:
+            .systemFont(ofSize: size, weight: weight == .display ? .black : .bold, width: weight == .display ? .compressed : .condensed)
+        case .kanarya:
+            .named(weight == .display ? "AvenirNext-Heavy" : "AvenirNext-Bold", size)
+        case .firtina:
+            .named(weight == .display ? "GillSans-UltraBold" : "GillSans-Bold", size)
         }
     }
 
@@ -122,6 +134,11 @@ nonisolated extension Theme {
 }
 
 nonisolated private extension UIFont {
+    /// iOS'la gelen yazı tipi.
+    static func named(_ name: String, _ size: CGFloat) -> UIFont {
+        UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: .black)
+    }
+
     static func system(_ size: CGFloat, weight: UIFont.Weight, design: UIFontDescriptor.SystemDesign) -> UIFont {
         let base = UIFont.systemFont(ofSize: size, weight: weight)
         return base.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: size) } ?? base
