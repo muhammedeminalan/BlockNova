@@ -152,19 +152,6 @@ struct StorageTests {
         #expect(defaults.data(forKey: GameSaveStore.key) == nil)
     }
 
-    /// Eski puan kurallarıyla kırılmış rekor yeni liderlik tablosuna gitmemeli.
-    @Test func oldRecordIsNotRanked() {
-        defaults.set(9000, forKey: HighScoreStore.key)
-        let store = HighScoreStore(defaults: defaults, cloud: nil)
-        #expect(store.best == 9000)
-        #expect(store.rankedBest == 0)
-
-        store.recordRanked(500)
-        store.recordRanked(200)
-        #expect(HighScoreStore(defaults: defaults, cloud: nil).rankedBest == 500)
-        #expect(store.best == 9000)
-    }
-
     @Test func highScoreNeverDecreases() {
         let store = HighScoreStore(defaults: defaults, cloud: nil)
         store.record(300)

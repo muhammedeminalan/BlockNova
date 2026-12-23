@@ -60,7 +60,6 @@ Animasyon süresi oyunun durumunu etkileyemez.
 
 - `BlockShapeType` isimleri ve `GameSaveStore` / `HighScoreStore` anahtarları: oyuncuların kayıtları bunlara bağlı.
 - `GameSaveStore`, 1.0.4 ve öncesinin renk kodlu kayıtlarını da okur.
-- Puan kuralları değişirse Game Center'da yeni tablo açılır; tabloya yalnızca `HighScoreStore.rankedBest` gönderilir.
 - Ses çalma ana iş parçacığında yapılmaz. Telefonda ilk ses 43 ms bekletiyor, bu da sürüklemeyi takıyordu.
 - Oyun Game Center'ı ya da iCloud'u asla beklemez.
 

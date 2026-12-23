@@ -5,8 +5,7 @@ import GameKit
 import OSLog
 
 final class GameCenterService {
-    /// 1.1.0'da kombo çarpanıyla puanlar değişti. Eski tablo ("com.novablock.highscore") 1.0.4 ve öncesinin.
-    private static let leaderboardID = "com.novablock.highscore.v2"
+    private static let leaderboardID = "com.novablock.highscore"
 
     private let highScores: HighScoreStore
     private let logger = Logger(subsystem: "BlockNova", category: "GameCenter")
@@ -37,9 +36,7 @@ final class GameCenterService {
         }
     }
 
-    /// Giriş yoksa skor cihazda bekler, girişte gönderilir.
     func submit(_ score: Int) {
-        highScores.recordRanked(score)
         guard isSignedIn, score > 0 else { return }
         Task {
             do {
@@ -66,7 +63,7 @@ final class GameCenterService {
         return true
     }
 
-    /// Tablodaki skoru cihaza alır, çevrimdışı biten oyunun skorunu tabloya gönderir.
+    /// Game Center ile cihaz rekorunu iki yönde eşitler (çevrimdışı kırılan rekor da gönderilir).
     private func syncBestScore() async {
         do {
             guard let board = try await GKLeaderboard.loadLeaderboards(IDs: [Self.leaderboardID]).first
@@ -74,7 +71,7 @@ final class GameCenterService {
             let (entry, _) = try await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
             let remote = entry?.score ?? 0
             highScores.record(remote)
-            if highScores.rankedBest > remote { submit(highScores.rankedBest) }
+            if highScores.best > remote { submit(highScores.best) }
         } catch {
             logger.info("Rekor eşitlenemedi: \(error.localizedDescription)")
         }
