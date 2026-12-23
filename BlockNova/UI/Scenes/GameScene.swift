@@ -86,7 +86,15 @@ final class GameScene: SKScene {
         let boardNode = BoardNode(metrics: metrics, textures: textures)
         boardNode.render(session.board)
         let effects = ClearEffects(theme: theme, metrics: metrics, textures: textures, board: boardNode, backdrop: backdrop)
+        // Kendi katmanları ne kadar yüksek olursa olsun tahtanın ve tepsinin altında kalır.
+        backdrop.zPosition = -100
         addChild(backdrop)
+        if let plate = TileArt.tray(theme, size: metrics.traySize, cell: metrics.cell) {
+            let tray = SKSpriteNode(texture: SKTexture(image: plate))
+            tray.position = metrics.slotCenter(GameSession.traySize / 2)
+            tray.zPosition = SceneLayer.board
+            addChild(tray)
+        }
         addChild(boardNode)
         addChild(effects.particles)
         self.textures = textures

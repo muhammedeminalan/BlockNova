@@ -30,6 +30,17 @@ struct ThemeTests {
         }
     }
 
+    /// Blok, boş hücreden ve tepsiden kolayca ayrılmalı. İki renkli blokta renklerden birinin ayrılması yeter.
+    @Test(arguments: [Theme.aslan, .kartal, .kanarya, .firtina])
+    func tilesStandOutFromTheGround(theme: Theme) {
+        #expect(!theme.ground.isEmpty)
+        for index in theme.palette.indices {
+            let colors = [theme.palette[index], theme.secondColor(index)].compactMap(\.self)
+            let distance = colors.map { color in theme.ground.map { color.labDistance(to: $0) }.min() ?? 0 }.max() ?? 0
+            #expect(distance > 35, "\(theme.name) \(index): \(distance)")
+        }
+    }
+
     /// Adı yanlış yazılan yazı tipi sessizce sistem yazısına döner; Türkçe harfi olmayan da karışık görünür.
     @Test(arguments: Theme.ID.allCases)
     func fontsCoverTurkish(id: Theme.ID) {
@@ -84,5 +95,18 @@ struct ThemeTests {
         #expect(session.board == board)
         #expect(session.tray == tray)
         #expect(session.score == score)
+    }
+}
+
+private extension UIColor {
+    /// CIE76: gözün gördüğü renk farkı. 0 aynı renk; 10'un altı yan yana zor ayrılır.
+    func labDistance(to other: UIColor) -> CGFloat {
+        zip(lab, other.lab).map { ($0 - $1) * ($0 - $1) }.reduce(0, +).squareRoot()
+    }
+
+    private var lab: [CGFloat] {
+        let space = CGColorSpace(name: CGColorSpace.genericLab)
+        return space.flatMap { cgColor.converted(to: $0, intent: .relativeColorimetric, options: nil)?.components }
+            .map { Array($0.prefix(3)) } ?? []
     }
 }

@@ -42,7 +42,7 @@ nonisolated extension TileArt {
         }
         context.stroke(top, isWhite ? dark : UIColor.white.withAlphaComponent(0.4), width: s * (isWhite ? 0.035 : 0.02))
         guard second == nil else { return }
-        let isPale = isWhite || color == UIColor(hex: 0xA9ABB4)
+        let isPale = isWhite || color == UIColor(hex: 0xF2B01E)
         let wings = Drawing.path { path in
             for y in [0.4, 0.56] {
                 path.move(to: CGPoint(x: s * 0.27, y: s * (y - 0.1)))
@@ -97,33 +97,53 @@ nonisolated extension TileArt {
         context.stroke(roundedRect(s * 0.019, s * 0.019, s * 0.962, s * 0.89, s * 0.21), UIColor.white.withAlphaComponent(0.45), width: s * 0.028)
     }
 
+    // MARK: - Tepsi
+
+    /// Bekleyen parçaların altındaki plaka; hareketli arka plan parçalara karışmasın diye tahtayla aynı renktedir.
+    static func tray(_ theme: Theme, size: CGSize, cell: CGFloat) -> UIImage? {
+        guard let ground = theme.ground.first else { return nil }
+        let u = cell / 44
+        let (radius, rim, width): (CGFloat, UIColor, CGFloat) = switch theme.id {
+        case .kartal: (8, MascotArt.ink, 4)
+        case .kanarya: (26, .white, 4)
+        case .firtina: (20, theme.accent.withAlphaComponent(0.7), 2.5)
+        default: (16, theme.accent.withAlphaComponent(0.8), 2.5)
+        }
+        return Drawing.image(size: size) { context in
+            let inset = width * u / 2
+            let plate = roundedRect(inset, inset, size.width - inset * 2, size.height - inset * 2, radius * u)
+            context.fill(plate, ground)
+            context.stroke(plate, rim, width: width * u)
+        }
+    }
+
     // MARK: - Tahtalar
 
     static func boardAslan(_ board: BoardShape, _ context: CGContext) {
         context.clipped(to: board.frame(10, 16)) {
             context.linear([0xFDB913, 0xC8102E, 0xFDB913].map { UIColor(hex: $0) }, from: .zero, to: CGPoint(x: board.side, y: board.side))
         }
-        context.fill(board.frame(6, 12), UIColor(hex: 0x26030A))
+        context.fill(board.frame(6, 12), UIColor(hex: 0x0B0406))
         board.cells(inset: 1.5, radius: 7) { path, _, point in
-            context.fill(path, UIColor(hex: point.col.isMultiple(of: 2) ? 0x4D0815 : 0x430712))
+            context.fill(path, Theme.aslan.ground[point.col % 2])
         }
     }
 
     static func boardKartal(_ board: BoardShape, _ context: CGContext) {
         context.fill(board.frame(10, 8, dy: 6), UIColor(hex: 0x17171A).withAlphaComponent(0.2))
         context.fill(board.frame(10, 8), UIColor(hex: 0x17171A))
-        context.fill(board.frame(5, 4), UIColor(hex: 0xB9BBC5))
+        context.fill(board.frame(5, 4), UIColor(hex: 0x7C818F))
         board.cells(inset: 1, radius: 1) { path, _, point in
-            context.fill(path, UIColor(hex: (point.row + point.col).isMultiple(of: 2) ? 0xC7C9D2 : 0xCFD1D9))
+            context.fill(path, Theme.kartal.ground[(point.row + point.col) % 2])
         }
     }
 
     static func boardKanarya(_ board: BoardShape, _ context: CGContext) {
         context.fill(board.frame(10, 26, dy: 6), UIColor(hex: 0xB57A00).withAlphaComponent(0.33))
         context.fill(board.frame(10, 26), .white)
-        context.fill(board.frame(5, 21), UIColor(hex: 0x0B2263))
+        context.fill(board.frame(5, 21), UIColor(hex: 0x071740))
         board.cells(inset: 2, radius: 13) { path, _, point in
-            context.fill(path, UIColor(hex: point.col.isMultiple(of: 2) ? 0x153688 : 0x12307D))
+            context.fill(path, Theme.kanarya.ground[point.col % 2])
         }
     }
 
@@ -131,9 +151,9 @@ nonisolated extension TileArt {
         context.clipped(to: board.frame(10, 20)) {
             context.linear([UIColor(hex: 0xB0264D), UIColor(hex: 0x3FB4E8)], from: .zero, to: CGPoint(x: 0, y: board.side))
         }
-        context.fill(board.frame(6, 16), UIColor(hex: 0x0A1D33))
+        context.fill(board.frame(6, 16), UIColor(hex: 0x070F1C))
         board.cells(inset: 2, radius: 9) { path, _, point in
-            context.fill(path, UIColor(hex: 0x1B2745).mixed(with: UIColor(hex: 0x133B5C), CGFloat(point.row) / 7))
+            context.fill(path, Theme.firtina.ground[0].mixed(with: Theme.firtina.ground[1], CGFloat(point.row) / 7))
         }
     }
 }
