@@ -13,6 +13,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 APP = "6760556862"
@@ -82,18 +83,38 @@ def localize(kind, singular, record, name, description, image):
     localization = ensure(f"Türkçe metin: {name}", localization, lambda: asc(
         "game-center", kind, "localizations", "create", "--version-id", version,
         "--locale", LOCALE, "--name", name, "--description", description))
-    if not CREATE:
-        print(f"  EKLENECEK görsel: {image} (daha önce yüklenmediyse)")
-        return
-    link = asc("api", "GET", f"/v1/gameCenter{singular.capitalize()}Localizations/{localization}/image")
-    if link.get("data"):
-        print(f"  var      görsel: {image}")
-        return
+    resource = f"gameCenter{singular.capitalize()}"
+    add_image(resource, "localization", f"{resource}Localizations", localization, "image", image)
+    # Bu olmadan Apple öğeyi incelemeye kabul etmiyor.
+    add_image(resource, "version", f"{resource}Versions", version, "defaultImage", image)
+
+
+def add_image(resource, relationship, owner_type, owner, link, image):
+    """Görseli Türkçe metne ya da sürümün varsayılanına bağlar."""
+    label = f"görsel ({relationship}): {image}"
+    current = asc("api", "GET", f"/v1/{owner_type}/{owner}/{link}").get("data") if owner else None
+    ensure(label, [current] if current else [], lambda: upload(resource, relationship, owner_type, owner, image))
+
+
+def upload(resource, relationship, owner_type, owner, image):
     with tempfile.TemporaryDirectory() as folder:
         png = Path(folder) / (Path(image).stem + ".png")
         subprocess.run(["sips", "-s", "format", "png", str(IMAGES / image), "--out", str(png)], check=True, capture_output=True)
-        asc("game-center", kind, "images", "upload", "--localization-id", localization, "--file", str(png))
-    print(f"  eklendi  görsel: {image}")
+        content = png.read_bytes()
+    kind = f"{resource}Images"
+    record = asc("api", "POST", f"/v1/{kind}", "--confirm", "--body", json.dumps({"data": {
+        "type": kind,
+        "attributes": {"fileName": png.name, "fileSize": len(content)},
+        "relationships": {relationship: {"data": {"type": owner_type, "id": owner}}},
+    }}))
+    for part in record["data"]["attributes"]["uploadOperations"]:
+        request = urllib.request.Request(
+            part["url"], method=part["method"], data=content[part["offset"]:part["offset"] + part["length"]],
+            headers={h["name"]: h["value"] for h in part["requestHeaders"]})
+        urllib.request.urlopen(request, timeout=120).close()
+    return asc("api", "PATCH", f"/v1/{kind}/{record['data']['id']}", "--confirm", "--body", json.dumps({"data": {
+        "type": kind, "id": record["data"]["id"], "attributes": {"uploaded": True},
+    }}))
 
 
 def main():
