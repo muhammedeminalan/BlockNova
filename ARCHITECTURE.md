@@ -27,6 +27,13 @@ Animasyon süresi oyunun durumunu etkileyemez.
 3. Geçerliyse `MoveOutcome` canlandırılır; SwiftUI skoru `GameSession`'dan doğrudan okur.
 4. Oyun biterse sahne `onGameOver` ile `GameScreenModel`'e haber verir.
 
+## Parça dağıtımı
+
+- Üç parçanın hepsinin bir sırayla yerleşebildiği aramayla kanıtlanır; kanıtlanamayan set dağıtılmaz.
+- Zorluk ilk 35 dağıtımda yükselir, sonra dalgalanır. Tahta %38 dolunca çizgi kırabilen setler öne çıkar.
+- Tahta az doluysa bazen onu tam boşaltacak parçalar aranır ve verilir.
+- Sıklıkları değiştirince ortalama oyun süresi hızla değişir; kısa oyun, eski rekorları ulaşılmaz yapar.
+
 ## Temalar ve sesler
 
 - Tema yalnızca görünüm ve sestir; kuralları, puanı ve kaydı etkilemez. Oyun ortasında değişebilir.
@@ -39,7 +46,8 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | İhtiyaç | Yer |
 |---|---|
 | Puanlar | `Game/Logic/ScoreRules.swift` |
-| Parça dengesi | `Game/Logic/ShapeDispenser.swift` |
+| Parça sıklığı ve zorluk | `Game/Logic/ShapeDispenser.swift` |
+| Parça araması | `Game/Logic/BoardMask.swift` |
 | Yeni şekil | `Game/Models/BlockShape.swift` + `Theme.colorIndex(for:)` |
 | Tema renkleri, yazı tipi | `UI/Theme/Theme.swift` |
 | Blok ve tahta görünümü | `UI/Theme/TileArt.swift` |

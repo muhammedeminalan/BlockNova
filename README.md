@@ -81,10 +81,11 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 ## Öne Çıkan Özellikler
 
 - 8x8 oyun tahtası ve akıcı sürükle-bırak deneyimi
-- 29 farklı blok şekli (micro/line/rectangle/corner/zigzag)
+- 47 farklı blok şekli (çizgi, dikdörtgen, L, T, S/Z, köşe, çapraz)
+- Her üçlünün mutlaka bir çözümü var: dağıtıcı bunu kanıtlamadan parça vermez
 - Üç tema: Nova (varsayılan), Jöle ve Kristal; Ayarlar’dan, oyun sırasında da değişir
 - Her temaya özel kırılma animasyonu, kombo yazısı, ses efektleri ve arka plan müziği
-- Üst üste çizgi kırdıkça büyüyen seri çarpanı
+- Üst üste çizgi kırdıkça 8 kata kadar büyüyen kombo çarpanı, tahta boşaltma ödülü
 - Canlı skor animasyonlu oyun içi HUD
 - iCloud + local fallback high score senkronu
 - Game Center liderlik tablosu entegrasyonu
@@ -117,7 +118,6 @@ BlockNova/
 │   └── Nodes/
 ├── Resources/
 │   ├── Assets.xcassets/
-│   ├── Base.lproj/LaunchScreen.storyboard
 │   └── Sounds/
 └── SupportingFiles/
     └── BlockNova.entitlements
