@@ -10,7 +10,7 @@ Nova Block does not collect, store, or share any personal data. The app does not
 
 ## Game Center
 
-Nova Block uses Apple Game Center for leaderboards. Game Center is managed entirely by Apple. We do not access or store any Game Center data. Please refer to Apple's Privacy Policy for more information.
+Nova Block uses Apple Game Center for leaderboards, challenges and live matches with friends. During a live match, your score and the state of your board are sent to your opponent through Game Center; we do not receive or store them. Game Center is managed entirely by Apple. We do not access or store any Game Center data. Please refer to Apple's Privacy Policy for more information.
 
 ## Local Storage
 

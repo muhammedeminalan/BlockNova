@@ -30,6 +30,25 @@
 - [ ] Haptic toggle persists across app relaunch.
 - [ ] Closing Settings returns to previous screen cleanly.
 
+## Friends: Challenge (iOS 26+, two Apple accounts)
+- [ ] Create a challenge, play it on both phones: ranking is correct.
+- [ ] A score below the personal best still counts as an attempt.
+- [ ] Leaving mid-game submits the current score.
+- [ ] Relaunching the app does not use up an attempt.
+- [ ] `Play` in the Games app opens a new attempt, with the app running and fully closed.
+
+## Friends: 1v1 Duel (two iPhones, Game Center friends)
+- [ ] Invite is accepted with the app open, in the background and fully closed.
+- [ ] Both phones show the same pieces and the same result.
+- [ ] No local network permission prompt appears, or it has a proper explanation.
+- [ ] Airplane mode for under 10 s: the match continues. Longer: the match does not count on either phone.
+- [ ] Backgrounding or a phone call does not stop the clock.
+- [ ] Leaving gives the win to the other player.
+- [ ] Rematch starts when both tap `Tekrar oyna`, with the board visible.
+- [ ] Wi-Fi vs cellular works.
+- [ ] Solo save and high score are unchanged after a duel.
+- [ ] iOS 18-25: Friends page shows only the duel.
+
 ## Regression / Stability
 - [ ] No duplicated animations after repeated Home <-> Game navigation.
 - [ ] No unexpected memory growth during repeated Loading/Home/Game cycles.

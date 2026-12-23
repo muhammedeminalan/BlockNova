@@ -18,7 +18,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | Sahne | `UI/Scenes`, `UI/Nodes` | Dokunma → hamle, hamle sonucu → animasyon |
 | Tema | `UI/Theme` | Nova, Jöle, Kristal: renkler, yazılar, blok ve arka plan çizimleri |
 | Efektler | `UI/Effects` | Kırılma, parçacık ve kombo yazıları; her temanın kendi dosyası var |
-| Ekranlar | `UI/Home`, `UI/Game`, `UI/Settings`, `UI/Loading` | SwiftUI |
+| Ekranlar | `UI/Home`, `UI/Game`, `UI/Settings`, `UI/Loading`, `UI/Friends`, `UI/Duel` | SwiftUI |
 
 ## Akış
 
@@ -33,6 +33,22 @@ Animasyon süresi oyunun durumunu etkileyemez.
 - Zorluk ilk 35 dağıtımda yükselir, sonra dalgalanır. Tahta %38 dolunca çizgi kırabilen setler öne çıkar.
 - Tahta az doluysa bazen onu tam boşaltacak parçalar aranır ve verilir.
 - Sıklıkları değiştirince ortalama oyun süresi hızla değişir; kısa oyun, eski rekorları ulaşılmaz yapar.
+
+## Arkadaşlarla oyun
+
+Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i bilmez; GameKit yalnızca `Services/` içindedir.
+
+**Meydan okuma (iOS 26+)**
+- Kurallar tek kişilikle aynıdır, ama her deneme boş tahtayla başlar ve yarım kalan oyuna dokunmaz (`GameMode.challenge`).
+- Skor ayrı, gizli bir tabloya gider. Açılıştaki rekor eşitlemesi bu tabloya yazmaz; yazsaydı deneme hakkı harcardı.
+
+**1v1 düello (iOS 18+)**
+- `DuelMatch` maçın tamamıdır: el sıkışma → 3-2-1 → 2 dakika → sonuç → tekrar. Zamanı `tick()` ilerletir.
+- Ev sahibi yoktur. İki telefonun gönderdiği rastgele sayılar birleşip parça sırasının tohumu olur (`SharedPieceSequence`).
+- `DuelTransport` rakibe giden yoldur: gerçekte `GameKitDuelTransport`, testte `LoopbackDuelTransport`.
+- Hamle kalmayınca tahta boşalır ve ceza düşer. Düello skoru rekora, liderliğe ve kayda yazılmaz.
+- Rakip çıkarsa kalan kazanır; bağlantı 10 saniyeden uzun koparsa maç sayılmaz.
+- Game Center olmadan denemek için: Scheme > Run > Environment Variables > `DUEL_DEMO` = 1. Sahte rakip yayın sürümünde yoktur.
 
 ## Temalar ve sesler
 
@@ -49,6 +65,8 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | Parça sıklığı ve zorluk | `Game/Logic/ShapeDispenser.swift` |
 | Parça araması | `Game/Logic/BoardMask.swift` |
 | Yeni şekil | `Game/Models/BlockShape.swift` + `Theme.colorIndex(for:)` |
+| Düello süresi, ceza, bekleme süreleri | `Game/Duel/DuelRules.swift` |
+| Game Center kayıtları | `Tools/setup_game_center.py` |
 | Tema renkleri, yazı tipi | `UI/Theme/Theme.swift` |
 | Blok ve tahta görünümü | `UI/Theme/TileArt.swift` |
 | Kırılma efekti | `UI/Effects/ClearEffects+<Tema>.swift` |
@@ -60,6 +78,8 @@ Animasyon süresi oyunun durumunu etkileyemez.
 
 - `BlockShapeType` isimleri ve `GameSaveStore` / `HighScoreStore` anahtarları: oyuncuların kayıtları bunlara bağlı.
 - `GameSaveStore`, 1.0.4 ve öncesinin renk kodlu kayıtlarını da okur.
+- Düello parça sırası, mesajları ya da puan kuralları değişirse `DuelRules.version` artırılmalı; yoksa eski ve yeni sürüm uyumsuz oynar.
+- Game Center kimlikleri değiştirilemez; kodda ve betikte aynı olmalıdır.
 - Ses çalma ana iş parçacığında yapılmaz. Telefonda ilk ses 43 ms bekletiyor, bu da sürüklemeyi takıyordu.
 - Oyun Game Center'ı ya da iCloud'u asla beklemez.
 

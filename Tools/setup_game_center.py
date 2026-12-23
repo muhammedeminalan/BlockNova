@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Meydan okuma için gereken Game Center kayıtlarını App Store Connect'te oluşturur.
+
+    python3 Tools/setup_game_center.py            # yalnızca ne yapacağını gösterir
+    python3 Tools/setup_game_center.py --create   # oluşturur
+
+Kimlikler sonradan DEĞİŞTİRİLEMEZ. Var olan kayıt yeniden oluşturulmaz; yarıda kalırsa tekrar çalıştırılabilir.
+Kayıtları yayına almaz: onları uygulamanın yeni sürümüyle birlikte incelemeye göndermek gerekir.
+Gerekli: `asc` komutu ve App Store Connect girişi.
+"""
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+APP = "6760556862"
+IMAGES = Path(__file__).resolve().parent.parent / "docs" / "game-center"
+LOCALE = "tr"
+
+# ChallengeService ve GameCenterService'teki kimliklerle aynı olmalı.
+LEADERBOARD = "com.novablock.challenge"
+CHALLENGE = "com.novablock.challenge.endless"
+ACTIVITY = "com.novablock.activity.challenge"
+
+CREATE = "--create" in sys.argv[1:]
+
+
+def asc(*args):
+    result = subprocess.run(["asc", *args, "--output", "json"], capture_output=True, text=True)
+    if result.returncode != 0:
+        sys.exit(f"Durdu: asc {' '.join(args[:3])}\n{result.stderr.strip()}")
+    return json.loads(result.stdout) if result.stdout.strip() else {}
+
+
+def items(*args):
+    return asc(*args)["data"]
+
+
+def ensure(label, existing, create):
+    """Kaydı bulur ya da oluşturur. Deneme çalıştırmasında yoksa None döner."""
+    if existing:
+        print(f"  var      {label}")
+        return existing[0]["id"]
+    if not CREATE:
+        print(f"  EKLENECEK {label}")
+        return None
+    record = create()["data"]
+    print(f"  eklendi  {label}")
+    return record["id"]
+
+
+def find(kind, vendor_id):
+    return [r for r in items("game-center", kind, "list", "--app", APP) if r["attributes"]["vendorIdentifier"] == vendor_id]
+
+
+def create_leaderboard():
+    # `asc game-center leaderboards create` gizlilik seçeneği sunmaz; istek doğrudan gönderilir.
+    detail = items("game-center", "details", "list", "--app", APP)[0]["id"]
+    body = {"data": {
+        "type": "gameCenterLeaderboards",
+        "attributes": {
+            "referenceName": "Challenge", "vendorIdentifier": LEADERBOARD, "defaultFormatter": "INTEGER",
+            "scoreSortType": "DESC", "submissionType": "BEST_SCORE", "visibility": "HIDE_FOR_ALL",
+        },
+        "relationships": {"gameCenterDetail": {"data": {"type": "gameCenterDetails", "id": detail}}},
+    }}
+    return asc("api", "POST", "/v1/gameCenterLeaderboards", "--confirm", "--body", json.dumps(body))
+
+
+def localize(kind, singular, record, name, description, image):
+    """İlk sürüme Türkçe ad, açıklama ve görsel ekler."""
+    version = localization = None
+    if record:
+        versions = items("game-center", kind, "versions", "list", f"--{singular}-id", record)
+        if not versions:
+            sys.exit(f"Durdu: {singular} sürümü bulunamadı.")
+        version = versions[0]["id"]
+        found = items("game-center", kind, "localizations", "list", "--version-id", version)
+        localization = [r for r in found if r["attributes"]["locale"] == LOCALE]
+    localization = ensure(f"Türkçe metin: {name}", localization, lambda: asc(
+        "game-center", kind, "localizations", "create", "--version-id", version,
+        "--locale", LOCALE, "--name", name, "--description", description))
+    if not CREATE:
+        print(f"  EKLENECEK görsel: {image} (daha önce yüklenmediyse)")
+        return
+    link = asc("api", "GET", f"/v1/gameCenter{singular.capitalize()}Localizations/{localization}/image")
+    if link.get("data"):
+        print(f"  var      görsel: {image}")
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        png = Path(folder) / (Path(image).stem + ".png")
+        subprocess.run(["sips", "-s", "format", "png", str(IMAGES / image), "--out", str(png)], check=True, capture_output=True)
+        asc("game-center", kind, "images", "upload", "--localization-id", localization, "--file", str(png))
+    print(f"  eklendi  görsel: {image}")
+
+
+def main():
+    print("OLUŞTURULUYOR" if CREATE else "DENEME: hiçbir şey değiştirilmiyor")
+
+    print(f"\nGizli tablo {LEADERBOARD}")
+    leaderboard = ensure("tablo", find("leaderboards", LEADERBOARD), create_leaderboard)
+    texts = items("game-center", "leaderboards", "localizations", "list", "--leaderboard-id", leaderboard) if leaderboard else []
+    ensure("Türkçe metin: Meydan Okuma", texts, lambda: asc(
+        "game-center", "leaderboards", "localizations", "create", "--leaderboard-id", leaderboard,
+        "--locale", LOCALE, "--name", "Meydan Okuma"))
+
+    print(f"\nMeydan okuma {CHALLENGE}")
+    challenge = ensure("meydan okuma", find("challenges", CHALLENGE), lambda: asc(
+        "game-center", "challenges", "create", "--app", APP, "--reference-name", "Endless",
+        "--vendor-id", CHALLENGE, "--leaderboard-id", leaderboard, "--repeatable", "true",
+        "--create-initial-version", "true"))
+    localize("challenges", "challenge", challenge, "En Yüksek Skor",
+             "Boş tahtayla başla, çizgileri kır, arkadaşlarının skorunu geç.", "meydan-okuma.jpg")
+
+    print(f"\nEtkinlik {ACTIVITY}")
+    activity = ensure("etkinlik", find("activities", ACTIVITY), lambda: asc(
+        "game-center", "activities", "create", "--app", APP, "--reference-name", "Challenge",
+        "--vendor-id", ACTIVITY, "--play-style", "ASYNCHRONOUS", "--min-players", "1", "--max-players", "1",
+        "--create-initial-version", "true"))
+    localize("activities", "activity", activity, "Meydan Okuma",
+             "Boş tahtayla yeni bir deneme başlat.", "etkinlik.jpg")
+    if CREATE:
+        asc("game-center", "activities", "leaderboards", "set", "--activity-id", activity, "--ids", leaderboard)
+        print("  bağlandı etkinlik → tablo")
+    else:
+        print("  BAĞLANACAK etkinlik → tablo")
+
+
+main()
