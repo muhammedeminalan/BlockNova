@@ -1,42 +1,24 @@
 // Tepsiye gelecek 3 parçayı seçer.
 //
-// 1. Her sette bir küçük, bir büyük, bir de tahtanın durumuna uygun parça vardır.
-// 2. Son gelen tip ve kategorilerin ağırlığı düşürülür; aynı parça üst üste yığılmaz.
-// 3. Sığan parça varken sığmayan parça seçilmez; setten en az biri mutlaka oynanabilir.
+// 1. Dağıtılan üç parçanın hepsi, doğru sırayla, mutlaka yerleşebilir. Bu aramayla kanıtlanır.
+// 2. Zorluk dalgalanır: oyun kolay başlar, zorlaşır, ara ara nefes aldırır.
+// 3. Tahta dolunca ya da kombo sürerken çizgi kırabilen setler öne çıkar.
+// 4. Tahta boşalmaya yakınsa bazen onu tam boşaltacak parçalar gelir.
 
 import Foundation
 
 nonisolated struct ShapeDispenser {
-    private enum Hint { case horizontal, vertical, any }
-
-    private static let maxConsecutiveRepeats = 2
+    private static let setSize = 3
+    private static let candidateCount = 16
+    private static let searchBudget = 6000
     private static let historyCapacity = 6
-    private static let hintThreshold = 5
-    private static let repeatPenalty = 0.5
-    private static let categoryPenalty = 0.65
-    private static let crowdedThreshold = 0.58
-    private static let crowdedHelperBoost = 1.25
-
-    private static let smallPool: [BlockShapeType] = [
-        .single, .horizontal2, .horizontal3, .vertical2, .vertical3, .square2x2, .miniL, .miniJ,
-    ]
-    private static let largePool = BlockShapeType.allCases.filter { !smallPool.contains($0) }
-    private static let horizontalPool: [BlockShapeType] = [
-        .horizontal2, .horizontal3, .horizontal4, .horizontal5, .rect2x3, .rect3x4, .sShape, .zShape,
-    ]
-    private static let verticalPool: [BlockShapeType] = [
-        .vertical2, .vertical3, .vertical4, .vertical5, .rect3x2, .rect4x3,
-        .lShape, .jShape, .lShapeUp, .lShapeUpLeft, .miniL, .miniJ, .miniLUp, .cornerShape,
-    ]
-    private static let commonTypes: Set<BlockShapeType> = Set(smallPool).union([.miniLUp])
-    private static let rareTypes: Set<BlockShapeType> = [
-        .singleGold, .horizontal5, .vertical5, .square3x3, .square4x4, .lShape4, .jShape4,
-    ]
-    /// Tahta kalabalıkken hafifçe öne çıkan kurtarıcı parçalar.
-    private static let helperTypes = commonTypes.union([.singleGold])
-    private static let zigzagTypes: Set<BlockShapeType> = [.sShape, .zShape]
+    private static let repeatPenalty = 0.45
+    private static let crowdedThreshold = 0.38
+    private static let finisherMaxFilled = 24
+    private static let finisherChance = 0.35
 
     private var recent: [BlockShapeType] = []
+    private var dealCount = 0
     private var generator: any RandomNumberGenerator
 
     init(generator: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
@@ -45,103 +27,128 @@ nonisolated struct ShapeDispenser {
 
     mutating func reset() {
         recent.removeAll()
+        dealCount = 0
     }
 
-    mutating func nextSet(for board: GameBoard) -> [BlockShapeType] {
-        let fits = Dictionary(
-            uniqueKeysWithValues: BlockShapeType.allCases.map { ($0, board.placementCount(for: $0.shape)) }
-        )
-        let isCrowded = board.fillRatio >= Self.crowdedThreshold
-
-        var set: [BlockShapeType] = []
-        for pool in [Self.smallPool, Self.largePool, pool(for: hint(for: board))] {
-            let pick = pick(from: pool, avoiding: set, fits: fits, isCrowded: isCrowded)
-            set.append(pick)
-            remember(pick)
-        }
-
-        guard set.contains(where: { fits[$0, default: 0] > 0 }) else {
-            return [.single, .horizontal2, .vertical2]
-        }
+    mutating func nextSet(for board: GameBoard, streak: Int = 0) -> [BlockShapeType] {
+        let mask = BoardMask(board)
+        let set = finisher(for: mask) ?? bestCandidate(for: mask, streak: streak) ?? fallback(for: mask)
+        dealCount += 1
+        recent = Array((recent + set).suffix(Self.historyCapacity))
         return set.shuffled(using: &generator)
     }
 
-    // MARK: - Seçim
+    // MARK: - Set seçimi
 
-    private mutating func pick(
-        from pool: [BlockShapeType],
-        avoiding avoided: [BlockShapeType],
-        fits: [BlockShapeType: Int],
-        isCrowded: Bool
-    ) -> BlockShapeType {
-        var candidates = pool
-        func narrow(_ keep: (BlockShapeType) -> Bool) {
-            let narrowed = candidates.filter(keep)
-            if !narrowed.isEmpty { candidates = narrowed }
-        }
+    private mutating func bestCandidate(for board: BoardMask, streak: Int) -> [BlockShapeType]? {
+        let weights = BlockShapeType.allCases.map(weight)
+        let candidates = (0..<Self.candidateCount)
+            .map { _ in randomSet(weights: weights) }
+            .filter { set in
+                var budget = Self.searchBudget
+                return board.canPlaceAll(set, budget: &budget)
+            }
+        guard let first = candidates.first else { return nil }
+        guard Double.random(in: 0..<1, using: &generator) < helpChance(for: board, streak: streak) else { return first }
 
-        narrow { !avoided.contains($0) }
-        narrow { fits[$0, default: 0] > 0 }
-        if recent.suffix(3).contains(where: Self.zigzagTypes.contains) {
-            narrow { !Self.zigzagTypes.contains($0) }
+        // Eşitlikte küçük parçalı set: yer açması daha kolaydır.
+        return candidates.map { set in
+            (set: set, value: set.reduce(0) { $0 + board.bestClear(with: $1) * 10 - $1.shape.cells.count })
         }
-        let lastPicks = recent.suffix(Self.maxConsecutiveRepeats)
-        if lastPicks.count == Self.maxConsecutiveRepeats, Set(lastPicks).count == 1 {
-            narrow { $0 != lastPicks.first }
-        }
+        .max { $0.value < $1.value }?.set
+    }
 
-        let weights = candidates.map { weight(of: $0, fits: fits, isCrowded: isCrowded) }
-        var target = Int.random(in: 0..<weights.reduce(0, +), using: &generator)
-        for (candidate, weight) in zip(candidates, weights) {
+    /// Yardımcı set gelme olasılığı.
+    private func helpChance(for board: BoardMask, streak: Int) -> Double {
+        let fillRatio = Double(board.filledCount) / Double(GameBoard.size * GameBoard.size)
+        if fillRatio >= Self.crowdedThreshold { return 0.95 }
+        return (streak > 0 ? 0.75 : 0.6) - 0.25 * difficulty
+    }
+
+    private mutating func finisher(for board: BoardMask) -> [BlockShapeType]? {
+        guard !board.isEmpty, board.filledCount <= Self.finisherMaxFilled,
+              Double.random(in: 0..<1, using: &generator) < Self.finisherChance else { return nil }
+        let types = BlockShapeType.allCases.filter { $0.shape.cells.count > 1 }.shuffled(using: &generator)
+        guard var set = board.emptyingSequence(from: types, depth: Self.setSize) else { return nil }
+        // Tahta boşaldıktan sonra her parça sığar.
+        let weights = BlockShapeType.allCases.map(weight)
+        while set.count < Self.setSize { set.append(randomType(weights: weights, excluding: set)) }
+        return set
+    }
+
+    /// Hiçbir aday kanıtlanamazsa set, tahtada sırayla denenerek kurulur. Dolu çizgi hep silindiği için
+    /// tahtada en az 8 boş hücre vardır; bu yüzden tek hücrelik parça her adımda sığar.
+    private mutating func fallback(for board: BoardMask) -> [BlockShapeType] {
+        var board = board
+        var set: [BlockShapeType] = []
+        for _ in 0..<Self.setSize {
+            let options = BlockShapeType.allCases.shuffled(using: &generator).compactMap { type in
+                BoardMask.placements(of: type).first(where: board.fits).map { (type: type, piece: $0) }
+            }
+            let fresh = options.filter { !set.contains($0.type) }
+            guard let pick = (fresh.isEmpty ? options : fresh).max(by: {
+                board.placing($0.piece).lines < board.placing($1.piece).lines
+            }) else { return set + Array(repeating: .single, count: Self.setSize - set.count) }
+            set.append(pick.type)
+            board = board.placing(pick.piece).board
+        }
+        return set
+    }
+
+    // MARK: - Rastgele seçim
+
+    private mutating func randomSet(weights: [Double]) -> [BlockShapeType] {
+        var set: [BlockShapeType] = []
+        while set.count < Self.setSize { set.append(randomType(weights: weights, excluding: set)) }
+        return set
+    }
+
+    private mutating func randomType(weights: [Double], excluding used: [BlockShapeType]) -> BlockShapeType {
+        let options = zip(BlockShapeType.allCases, weights).filter { !used.contains($0.0) }
+        var target = Double.random(in: 0..<options.reduce(0) { $0 + $1.1 }, using: &generator)
+        for (type, weight) in options {
             target -= weight
-            if target < 0 { return candidate }
+            if target < 0 { return type }
         }
-        return candidates[candidates.count - 1]
+        return .single
     }
 
-    /// Her zaman en az 1: toplam ağırlık sıfır olamaz.
-    private func weight(of type: BlockShapeType, fits: [BlockShapeType: Int], isCrowded: Bool) -> Int {
+    /// 0 kolay, 1 zor. İlk 35 dağıtımda yükselir, sonra 14 dağıtımlık dalgalarla iner çıkar.
+    private var difficulty: Double {
+        let ramp = min(1, Double(dealCount) / 35)
+        let wave = 0.75 + 0.25 * sin(Double(dealCount) * 2 * .pi / 14)
+        return ramp * wave
+    }
+
+    private func weight(of type: BlockShapeType) -> Double {
+        let isLarge = type.shape.cells.count >= 5
+        let sizeFactor = isLarge ? 0.5 + 0.9 * difficulty : 1.2 - 0.3 * difficulty
         let repeats = recent.count { $0 == type }
-        let categoryRepeats = recent.count { $0.category == type.category }
-
-        var weight = Double(baseWeight(of: type) * max(1, fits[type, default: 1]))
-        weight *= pow(Self.repeatPenalty, Double(repeats))
-        weight *= pow(Self.categoryPenalty, Double(categoryRepeats))
-        if isCrowded, Self.helperTypes.contains(type) { weight *= Self.crowdedHelperBoost }
-        return max(1, Int(weight.rounded()))
+        return Self.baseWeight(of: type) * sizeFactor * pow(Self.repeatPenalty, Double(repeats))
     }
 
-    private func baseWeight(of type: BlockShapeType) -> Int {
-        let category = switch type.category {
-        case .micro, .line: 4
-        case .rectangle: 5
-        case .corner: 3
-        case .zigzag: 1
-        }
-        if Self.commonTypes.contains(type) { return 10 * category }
-        return (Self.rareTypes.contains(type) ? 3 : 6) * category
-    }
-
-    private mutating func remember(_ type: BlockShapeType) {
-        recent.append(type)
-        if recent.count > Self.historyCapacity { recent.removeFirst() }
-    }
-
-    // MARK: - Tahta analizi
-
-    private func hint(for board: GameBoard) -> Hint {
-        let lines = 0..<GameBoard.size
-        let fullestRow = lines.map(board.filledCount(inRow:)).max() ?? 0
-        let fullestCol = lines.map(board.filledCount(inCol:)).max() ?? 0
-        guard max(fullestRow, fullestCol) >= Self.hintThreshold else { return .any }
-        return fullestRow >= fullestCol ? .horizontal : .vertical
-    }
-
-    private func pool(for hint: Hint) -> [BlockShapeType] {
-        switch hint {
-        case .horizontal: Self.horizontalPool
-        case .vertical: Self.verticalPool
-        case .any: BlockShapeType.allCases
+    /// Parçaların gelme sıklığı. Yönleri çok olan şekillerin tek yönü düşük tutulur.
+    private static func baseWeight(of type: BlockShapeType) -> Double {
+        switch type {
+        case .single: 3
+        case .singleGold: 1
+        case .horizontal2, .vertical2: 5
+        case .horizontal3, .vertical3: 9
+        case .horizontal4, .vertical4: 7
+        case .horizontal5, .vertical5: 4
+        case .square2x2: 10
+        case .rect2x3, .rect3x2: 6
+        case .square3x3: 6
+        case .rect3x4, .rect4x3: 0.8
+        case .square4x4: 0.3
+        case .miniL, .miniJ, .miniLUp, .cornerShape: 4
+        case .lShape, .jShape, .lShapeUp, .lShapeUpLeft, .lFlat, .jFlat, .lFlatDown, .jFlatDown: 3
+        case .lShape4, .jShape4: 1
+        case .tUp, .tDown, .tLeft, .tRight: 1.6
+        case .sShape, .zShape, .sVertical, .zVertical: 1
+        case .bigCornerTopLeft, .bigCornerTopRight, .bigCornerBottomLeft, .bigCornerBottomRight: 1.5
+        case .diagonal2Down, .diagonal2Up: 1
+        case .diagonal3Down, .diagonal3Up: 0.6
         }
     }
 }

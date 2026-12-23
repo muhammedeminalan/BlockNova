@@ -43,6 +43,8 @@ nonisolated struct GameBoard: Equatable, Sendable {
         (0..<size).map { GridPoint(row: row, col: $0) }
     }
 
+    var isEmpty: Bool { tiles.allSatisfy { $0 == nil } }
+
     var fillRatio: Double {
         Double(tiles.count { $0 != nil }) / Double(tiles.count)
     }

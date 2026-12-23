@@ -48,11 +48,32 @@ struct ShapeDispenserTests {
         for point in GameBoard.allPoints where Double.random(in: 0...1, using: &generator) < 0.8 {
             board[point] = .single
         }
-        guard board.fillRatio < 1 else { return }
+        board.clear(board.completedLines)
         var dispenser = ShapeDispenser(generator: generator)
         let set = dispenser.nextSet(for: board)
         #expect(set.count == GameSession.traySize)
-        #expect(set.contains { board.hasRoom(for: $0.shape) })
+        #expect(canPlaceAll(set, on: board))
+    }
+
+    /// Dağıtıcının 64 bitlik aramasından bağımsız, oyunun kendi kurallarıyla denetler.
+    private func canPlaceAll(_ types: [BlockShapeType], on board: GameBoard) -> Bool {
+        types.isEmpty || types.indices.contains { index in
+            var rest = types
+            let shape = rest.remove(at: index).shape
+            return GameBoard.allPoints.contains { origin in
+                var next = board
+                guard next.place(shape, at: origin) else { return false }
+                next.clear(next.completedLines)
+                return canPlaceAll(rest, on: next)
+            }
+        }
+    }
+
+    @Test func findsThePiecesThatEmptyTheBoard() throws {
+        let board = GameBoard(["XXXXX", "XXXXX"])
+        let sequence = try #require(BoardMask(board).emptyingSequence(from: BlockShapeType.allCases, depth: 3))
+        #expect(!sequence.isEmpty)
+        #expect(canPlaceAll(sequence, on: board))
     }
 
     @Test func sameSeedGivesSamePieces() {
