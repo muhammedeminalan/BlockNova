@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="BlockNova/Resources/Assets.xcassets/AppIcon.appiconset/app_icon_fixed.png" width="120" alt="BlockNova Icon"/>
+  <img src="BlockNova/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="120" alt="BlockNova Icon"/>
   <h1>BlockNova</h1>
   <p><b>SwiftUI + SpriteKit hibrit mimari ile geliştirilen native iOS blok bulmaca oyunu</b></p>
   <p>Sürükle. Yerleştir. Satır ve sütunları temizle. Zinciri büyüt.</p>

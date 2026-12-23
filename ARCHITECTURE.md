@@ -53,6 +53,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | Blok ve tahta görünümü | `UI/Theme/TileArt.swift` |
 | Kırılma efekti | `UI/Effects/ClearEffects+<Tema>.swift` |
 | Sesler ve müzik | `Tools/generate_sounds.py`, sonra `python3 Tools/generate_sounds.py` |
+| Uygulama simgeleri | `Tools/generate_icons.swift`; çalıştırma komutu dosyanın başında |
 | Sürükleme hissi | `GameScene.dragGain`, `GameScene.liftDuration` |
 | Ölçüler | `UI/Scenes/SceneMetrics.swift` |
 
