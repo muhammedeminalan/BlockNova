@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GameOverOverlayView: View {
     let presentation: GameOverPresentation
+    var replayTitle = "Tekrar oyna"
     let onReplay: () -> Void
     let onHome: () -> Void
 
@@ -30,7 +31,7 @@ struct GameOverOverlayView: View {
 
                 record
 
-                PrimaryButton(title: "Tekrar oyna", fontSize: 20, action: onReplay)
+                PrimaryButton(title: replayTitle, fontSize: 20, action: onReplay)
                     .padding(.top, 6)
 
                 Button(action: onHome) {

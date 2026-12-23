@@ -5,6 +5,8 @@ struct HomeView: View {
     let onPlay: () -> Void
     /// Liderlik tablosu açılamadıysa false döner.
     let onOpenLeaderboard: () -> Bool
+    /// nil ise düğme görünmez. Giriş yoksa false döner.
+    var onOpenFriends: (() -> Bool)?
     let onOpenSettings: () -> Void
 
     @Environment(\.theme) private var theme
@@ -33,8 +35,11 @@ struct HomeView: View {
                     .frame(maxWidth: 280)
                     .padding(.bottom, 28)
 
-                HStack(spacing: 64) {
+                HStack(spacing: onOpenFriends == nil ? 64 : 36) {
                     RoundButton(title: "Liderlik", symbol: "trophy.fill") { showsSignInHint = !onOpenLeaderboard() }
+                    if let onOpenFriends {
+                        RoundButton(title: "Arkadaşlar", symbol: "person.2.fill") { showsSignInHint = !onOpenFriends() }
+                    }
                     RoundButton(title: "Ayarlar", symbol: "gearshape.fill", action: onOpenSettings)
                 }
                 .padding(.bottom, 20)
@@ -47,7 +52,7 @@ struct HomeView: View {
         .alert("Game Center'a giriş yapılmamış", isPresented: $showsSignInHint) {
             Button("Tamam", role: .cancel) {}
         } message: {
-            Text("Liderlik tablosu için iPhone Ayarları > Game Center bölümünden giriş yap.")
+            Text("Liderlik tablosu ve arkadaşlarınla oynamak için iPhone Ayarları > Game Center bölümünden giriş yap.")
         }
     }
 }

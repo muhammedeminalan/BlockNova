@@ -14,6 +14,21 @@ struct RootView: View {
                     onReturnToHome: router.isInGame ? { router.showHome() } : nil
                 )
             }
+            .sheet(isPresented: $router.isFriendsPresented) {
+                FriendsView(
+                    hasActiveChallenge: router.services.challenges.hasActiveChallenge,
+                    onCreate: {
+                        TapFeedback.play(.medium)
+                        router.isFriendsPresented = false
+                        router.services.challenges.showCreator()
+                    },
+                    onPlay: {
+                        TapFeedback.play(.medium)
+                        router.showGame(.challenge)
+                    }
+                )
+                .task { await router.services.challenges.refresh() }
+            }
             .environment(\.theme, settings.theme)
             // Durum çubuğu ve uyarılar temanın zemininde okunur kalsın.
             .preferredColorScheme(settings.theme.isLight ? .light : .dark)
@@ -43,10 +58,22 @@ struct RootView: View {
                     TapFeedback.play()
                     return router.services.gameCenter.showLeaderboard()
                 },
+                onOpenFriends: friendsAction,
                 onOpenSettings: openSettings
             )
         case .game(let model):
             GameContainerView(model: model, onReturnToHome: router.showHome, onOpenSettings: openSettings)
+        }
+    }
+
+    /// Meydan okuma iOS 26 ister; daha eskisinde düğme hiç görünmez.
+    private var friendsAction: (() -> Bool)? {
+        guard ChallengeService.isSupported else { return nil }
+        return {
+            TapFeedback.play()
+            guard router.services.gameCenter.isSignedIn else { return false }
+            router.isFriendsPresented = true
+            return true
         }
     }
 

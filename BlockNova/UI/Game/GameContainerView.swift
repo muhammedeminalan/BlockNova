@@ -32,6 +32,7 @@ struct GameContainerView: View {
                 if let gameOver = model.gameOver {
                     GameOverOverlayView(
                         presentation: gameOver,
+                        replayTitle: model.mode == .challenge ? "Yeni deneme" : "Tekrar oyna",
                         onReplay: {
                             TapFeedback.play(.medium)
                             model.restart()

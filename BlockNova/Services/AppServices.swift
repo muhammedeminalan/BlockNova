@@ -6,10 +6,20 @@ final class AppServices {
     let saves: GameSaveStore
     let highScores: HighScoreStore
     let gameCenter: GameCenterService
+    let challenges = ChallengeService()
+    let scores: any ScoreSubmitting
 
-    init(saves: GameSaveStore = GameSaveStore(), highScores: HighScoreStore = HighScoreStore()) {
+    /// `scores` testte sahte alıcıyla değiştirilir.
+    init(
+        saves: GameSaveStore = GameSaveStore(),
+        highScores: HighScoreStore = HighScoreStore(),
+        scores: (any ScoreSubmitting)? = nil
+    ) {
         self.saves = saves
         self.highScores = highScores
-        gameCenter = GameCenterService(highScores: highScores)
+        let gameCenter = GameCenterService(highScores: highScores)
+        self.gameCenter = gameCenter
+        self.scores = scores ?? gameCenter
+        gameCenter.onSignIn = { [challenges] in challenges.startListening() }
     }
 }

@@ -42,7 +42,8 @@ final class GameSession {
     private var recordToBeat = 0
 
     @ObservationIgnored private var dispenser: ShapeDispenser
-    @ObservationIgnored private let saves: GameSaveStore
+    /// nil ise oyun kaydedilmez ve kayıttan açılmaz.
+    @ObservationIgnored private let saves: GameSaveStore?
     private let highScores: HighScoreStore
 
     var highScore: Int { highScores.best }
@@ -52,12 +53,12 @@ final class GameSession {
     /// Seri bozulmadan çizgi kırmadan yapılabilecek hamle sayısı.
     var streakMovesLeft: Int { max(0, Self.streakGraceMoves - movesSinceClear) }
 
-    init(saves: GameSaveStore, highScores: HighScoreStore, dispenser: ShapeDispenser = ShapeDispenser()) {
+    init(saves: GameSaveStore?, highScores: HighScoreStore, dispenser: ShapeDispenser = ShapeDispenser()) {
         self.saves = saves
         self.highScores = highScores
         self.dispenser = dispenser
 
-        if let saved = saves.load() {
+        if let saved = saves?.load() {
             restore(saved)
         } else {
             restart()
@@ -73,7 +74,7 @@ final class GameSession {
         isGameOver = false
         dispenser.reset()
         tray = dispenser.nextSet(for: board)
-        saves.delete()
+        saves?.delete()
     }
 
     /// Geçersiz hamlede nil döner ve hiçbir şey değişmez.
@@ -101,7 +102,7 @@ final class GameSession {
         if needsDeal { tray = dispenser.nextSet(for: board, streak: streak) }
 
         updateGameOver()
-        if isGameOver { saves.delete() } else { save() }
+        if isGameOver { saves?.delete() } else { save() }
 
         return MoveOutcome(
             placed: shape.cells.map { .init(point: origin + $0, type: type) },
@@ -133,7 +134,7 @@ final class GameSession {
     }
 
     private func save() {
-        saves.save(
+        saves?.save(
             SavedGame(
                 score: score,
                 board: board,
@@ -159,6 +160,6 @@ final class GameSession {
         tray += Array(repeating: nil, count: Self.traySize - tray.count)
         if tray.allSatisfy({ $0 == nil }) { tray = dispenser.nextSet(for: board) }
         updateGameOver()
-        if isGameOver { saves.delete() }
+        if isGameOver { saves?.delete() }
     }
 }
