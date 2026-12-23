@@ -1,4 +1,5 @@
-import Foundation
+import SpriteKit
+import SwiftUI
 import Testing
 @testable import BlockNova
 
@@ -212,6 +213,45 @@ struct DuelTests {
         #expect(table.ada.opponentScore == 0)
         table.pass(121)
         #expect(result(table.ada)?.opponentScore == 0)
+    }
+}
+
+struct DuelViewTests {
+    /// Tahta her turda çizilmeli; bir kez rövanşta boş kalıyordu.
+    @Test func boardIsDrawnInEveryRound() async throws {
+        var time: Duration = .zero
+        let (link, other) = LoopbackDuelTransport.pair()
+        let match = DuelMatch(transport: link, now: { time })
+        let opponent = DuelMatch(transport: other, now: { time })
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: DuelView(match: match, onReturnToHome: {}))
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        for round in 1...2 {
+            #expect(await eventually { opponent.tick(); return match.round == round && self.drawnSession(in: window) != nil })
+            time += DuelRules.duration + .seconds(DuelRules.countdown + 1)
+            #expect(await eventually { opponent.tick(); return match.isOver && opponent.isOver })
+            match.rematch()
+            opponent.rematch()
+            #expect(await eventually { opponent.tick(); return match.phase == .countdown(DuelRules.countdown) })
+            #expect(await eventually { self.drawnSession(in: window) == match.session.map(ObjectIdentifier.init) })
+        }
+    }
+
+    /// Ekrandaki dolu sahnenin oturumu.
+    private func drawnSession(in view: UIView) -> ObjectIdentifier? {
+        if let scene = (view as? SKView)?.scene as? GameScene, !scene.children.isEmpty { return ObjectIdentifier(scene.session) }
+        return view.subviews.lazy.compactMap { self.drawnSession(in: $0) }.first
+    }
+
+    private func eventually(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<60 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return condition()
     }
 }
 

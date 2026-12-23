@@ -19,7 +19,7 @@ final class GameScene: SKScene {
     var onFirstFrame: (() -> Void)?
     private var frameCount = 0
 
-    private let session: GameSession
+    let session: GameSession
     private let sounds = SoundPlayer.shared
 
     private var theme: Theme
