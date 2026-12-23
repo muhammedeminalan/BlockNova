@@ -30,6 +30,19 @@ struct ThemeTests {
         }
     }
 
+    /// Adı yanlış yazılan yazı tipi sessizce sistem yazısına döner; Türkçe harfi olmayan da karışık görünür.
+    @Test(arguments: Theme.ID.allCases)
+    func fontsCoverTurkish(id: Theme.ID) {
+        let theme = Theme.with(id)
+        let letters = Array("ŞĞİıÇÖÜşğçöü0123456789×+!.".utf16)
+        for weight in [Theme.TextWeight.display, .body] {
+            let font = theme.uiFont(20, weight)
+            var glyphs = [CGGlyph](repeating: 0, count: letters.count)
+            #expect(CTFontGetGlyphsForCharacters(font as CTFont, letters, &glyphs, letters.count))
+            if [.aslan, .kanarya, .firtina].contains(id) { #expect(!font.fontName.hasPrefix("."), "\(font.fontName)") }
+        }
+    }
+
     /// Eksik dosya sessizce geçer; oyunda fark edilmesi zordur.
     @Test(arguments: Theme.ID.allCases)
     func everySoundIsBundled(id: Theme.ID) {
@@ -66,7 +79,7 @@ struct ThemeTests {
         scene.updateLayout(SceneMetrics(size: CGSize(width: 390, height: 844), insets: .zero))
         let board = session.board, tray = session.tray, score = session.score
 
-        for theme in [Theme.jole, .kristal, .nova] { scene.apply(theme) }
+        for theme in Theme.all.reversed() { scene.apply(theme) }
 
         #expect(session.board == board)
         #expect(session.tray == tray)
