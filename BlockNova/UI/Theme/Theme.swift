@@ -91,13 +91,13 @@ nonisolated extension Theme {
 
     static func colorIndex(for type: BlockShapeType) -> Int {
         switch type {
-        case .single, .square3x3, .lShape4, .vertical5: 0
-        case .horizontal2, .rect3x2, .square4x4, .miniLUp: 1
-        case .singleGold, .horizontal3, .rect2x3, .rect4x3: 2
-        case .vertical2, .vertical4, .jShape4, .sShape: 3
-        case .horizontal4, .horizontal5, .vertical3, .jShape, .miniJ: 4
-        case .square2x2, .rect3x4, .lShapeUp, .cornerShape, .zShape: 5
-        case .lShape, .miniL, .lShapeUpLeft: 6
+        case .single, .square3x3, .lShape4, .vertical5, .tUp, .bigCornerBottomRight: 0
+        case .horizontal2, .rect3x2, .square4x4, .miniLUp, .lFlat, .tDown, .diagonal3Up: 1
+        case .singleGold, .horizontal3, .rect2x3, .rect4x3, .jFlat, .bigCornerTopLeft: 2
+        case .vertical2, .vertical4, .jShape4, .sShape, .sVertical, .bigCornerTopRight, .diagonal2Down: 3
+        case .horizontal4, .horizontal5, .vertical3, .jShape, .miniJ, .lFlatDown, .tLeft, .bigCornerBottomLeft: 4
+        case .square2x2, .rect3x4, .lShapeUp, .cornerShape, .zShape, .zVertical, .jFlatDown, .diagonal3Down: 5
+        case .lShape, .miniL, .lShapeUpLeft, .tRight, .diagonal2Up: 6
         }
     }
 }

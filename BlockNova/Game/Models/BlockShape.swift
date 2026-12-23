@@ -1,9 +1,5 @@
 // Oyundaki blok şekilleri. Saf veri: renk ve çizim bilgisi içermez (bkz. UI/Theme).
 
-nonisolated enum ShapeCategory: Sendable {
-    case micro, line, rectangle, corner, zigzag
-}
-
 /// rawValue kayıt dosyasına yazılır; mevcut isimleri değiştirmek eski kayıtları bozar.
 nonisolated enum BlockShapeType: String, CaseIterable, Codable, Sendable {
     case single, singleGold
@@ -13,25 +9,13 @@ nonisolated enum BlockShapeType: String, CaseIterable, Codable, Sendable {
     case lShape, jShape, lShapeUp, lShapeUpLeft, lShape4, jShape4
     case miniL, miniJ, miniLUp, cornerShape
     case sShape, zShape
+    case lFlat, jFlat, lFlatDown, jFlatDown
+    case tUp, tDown, tLeft, tRight
+    case sVertical, zVertical
+    case bigCornerTopLeft, bigCornerTopRight, bigCornerBottomLeft, bigCornerBottomRight
+    case diagonal2Down, diagonal2Up, diagonal3Down, diagonal3Up
 
     var shape: BlockShape { BlockShape.table[self] ?? BlockShape(type: self) }
-
-    var category: ShapeCategory {
-        switch self {
-        case .single, .singleGold:
-            .micro
-        case .horizontal2, .horizontal3, .horizontal4, .horizontal5,
-             .vertical2, .vertical3, .vertical4, .vertical5:
-            .line
-        case .square2x2, .rect2x3, .rect3x2, .square3x3, .square4x4, .rect3x4, .rect4x3:
-            .rectangle
-        case .lShape, .jShape, .lShapeUp, .lShapeUpLeft, .lShape4, .jShape4,
-             .miniL, .miniJ, .miniLUp, .cornerShape:
-            .corner
-        case .sShape, .zShape:
-            .zigzag
-        }
-    }
 
     /// Şeklin çizimi: "X" dolu hücre. switch sayesinde yeni tip eklenince burası derleme hatası verir.
     fileprivate var pattern: [String] {
@@ -64,6 +48,24 @@ nonisolated enum BlockShapeType: String, CaseIterable, Codable, Sendable {
         case .cornerShape: ["XX", ".X"]
         case .sShape: [".XX", "XX."]
         case .zShape: ["XX.", ".XX"]
+        case .lFlat: ["X..", "XXX"]
+        case .jFlat: ["..X", "XXX"]
+        case .lFlatDown: ["XXX", "X.."]
+        case .jFlatDown: ["XXX", "..X"]
+        case .tUp: [".X.", "XXX"]
+        case .tDown: ["XXX", ".X."]
+        case .tLeft: [".X", "XX", ".X"]
+        case .tRight: ["X.", "XX", "X."]
+        case .sVertical: ["X.", "XX", ".X"]
+        case .zVertical: [".X", "XX", "X."]
+        case .bigCornerTopLeft: ["XXX", "X..", "X.."]
+        case .bigCornerTopRight: ["XXX", "..X", "..X"]
+        case .bigCornerBottomLeft: ["X..", "X..", "XXX"]
+        case .bigCornerBottomRight: ["..X", "..X", "XXX"]
+        case .diagonal2Down: ["X.", ".X"]
+        case .diagonal2Up: [".X", "X."]
+        case .diagonal3Down: ["X..", ".X.", "..X"]
+        case .diagonal3Up: ["..X", ".X.", "X.."]
         }
     }
 }
