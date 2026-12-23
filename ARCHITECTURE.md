@@ -16,7 +16,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 | Oyun kuralları | `Game/` | Tahta, şekiller, puan, parça seçimi, oturum. UIKit/SpriteKit kullanmaz |
 | Servisler | `Services/` | Kayıt, rekor (iCloud), Game Center, ses, titreşim, ayarlar |
 | Sahne | `UI/Scenes`, `UI/Nodes` | Dokunma → hamle, hamle sonucu → animasyon |
-| Tema | `UI/Theme` | Nova, Jöle, Kristal: renkler, yazılar, blok ve arka plan çizimleri |
+| Tema | `UI/Theme` | Yedi tema: renkler, yazılar, blok, maskot ve arka plan çizimleri |
 | Efektler | `UI/Effects` | Kırılma, parçacık ve kombo yazıları; her temanın kendi dosyası var |
 | Ekranlar | `UI/Home`, `UI/Game`, `UI/Settings`, `UI/Loading`, `UI/Friends`, `UI/Duel` | SwiftUI |
 
@@ -55,6 +55,8 @@ Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i 
 - Tema yalnızca görünüm ve sestir; kuralları, puanı ve kaydı etkilemez. Oyun ortasında değişebilir.
 - Çizimler kodla yapılır ve `TileTextures` içinde bir kez dokuya çevrilir.
 - Ses dosyalarının adı `<tema>-<efekt>.wav` ve `<tema>-music.wav` biçimindedir. Eksik dosyayı `ThemeTests` yakalar.
+- Aslan, Kartal, Kanarya ve Fırtına `+Fan` dosyalarında, `FanScenery` ve `MascotArt` içinde çizilir. Çizimler ve sesler özgündür; kulüp adı, arması, sloganı ya da marşı eklenmez.
+- Uygulama simgesi temayı izler (`Services/AppIcon.swift`). Yeni simge, projedeki `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` ayarına da yazılır.
 - Oyuncu kendi müziğini dinliyorsa oyun müziği susar.
 
 ## Neyi nerede değiştirmeliyim?
@@ -67,10 +69,11 @@ Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i 
 | Yeni şekil | `Game/Models/BlockShape.swift` + `Theme.colorIndex(for:)` |
 | Düello süresi, ceza, bekleme süreleri | `Game/Duel/DuelRules.swift` |
 | Game Center kayıtları | `Tools/setup_game_center.py` |
-| Tema renkleri, yazı tipi | `UI/Theme/Theme.swift` |
+| Tema renkleri, yazı tipi | `UI/Theme/Theme.swift`, `Theme+Fan.swift` |
 | Blok ve tahta görünümü | `UI/Theme/TileArt.swift` |
 | Kırılma efekti | `UI/Effects/ClearEffects+<Tema>.swift` |
 | Sesler ve müzik | `Tools/generate_sounds.py`, sonra `python3 Tools/generate_sounds.py` |
+| Uygulama simgeleri | `Tools/generate_icons.swift`; çalıştırma komutu dosyanın başında |
 | Sürükleme hissi | `GameScene.dragGain`, `GameScene.liftDuration` |
 | Ölçüler | `UI/Scenes/SceneMetrics.swift` |
 

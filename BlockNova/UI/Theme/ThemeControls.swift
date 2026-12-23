@@ -47,6 +47,8 @@ private struct PrimaryButtonStyle: ButtonStyle {
         case .nova: 0
         case .jole: 7
         case .kristal: 5
+        case .aslan, .kartal, .firtina: 6
+        case .kanarya: 7
         }
     }
 
@@ -86,6 +88,30 @@ private struct PrimaryButtonStyle: ButtonStyle {
                         .stroke(Color(uiColor: UIColor(hex: 0x7A4A15)).opacity(0.47), lineWidth: 1.5)
                         .padding(5)
                 }
+        case .aslan:
+            RoundedRectangle(cornerRadius: 16)
+                .fill(LinearGradient(colors: colors(0xFFDC6A, 0xFDB913), startPoint: .top, endPoint: .bottom))
+                .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.25)).frame(height: height * 0.42) }
+                .clipShape(.rect(cornerRadius: 16))
+        case .kartal:
+            RoundedRectangle(cornerRadius: 6)
+                .fill(LinearGradient(colors: colors(0x36373E, 0x17171A), startPoint: .top, endPoint: .bottom))
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Color(\.accent, of: theme)).frame(height: 4).padding(.bottom, 3)
+                }
+        case .kanarya:
+            Capsule()
+                .fill(LinearGradient(colors: colors(0x2F5FD6, 0x12389C), startPoint: .top, endPoint: .bottom))
+                .overlay(alignment: .top) {
+                    Capsule().fill(.white.opacity(0.22)).frame(height: height * 0.24).padding(.horizontal, 18).padding(.top, 6)
+                }
+        case .firtina:
+            RoundedRectangle(cornerRadius: 20)
+                .fill(LinearGradient(colors: colors(0xC4355E, 0x9C1B3F), startPoint: .top, endPoint: .bottom))
+                .overlay(alignment: .bottom) {
+                    WaveShape().fill(Color(uiColor: UIColor(hex: 0x3FB4E8))).frame(height: height * 0.19)
+                }
+                .clipShape(.rect(cornerRadius: 20))
         }
     }
 
@@ -95,10 +121,27 @@ private struct PrimaryButtonStyle: ButtonStyle {
         case .nova: EmptyView()
         case .jole: RoundedRectangle(cornerRadius: height * 0.42).fill(Color(uiColor: UIColor(hex: 0xC92F55)))
         case .kristal: RoundedRectangle(cornerRadius: 10).fill(Color(uiColor: UIColor(hex: 0x6D4213)))
+        case .aslan: RoundedRectangle(cornerRadius: 16).fill(Color(uiColor: UIColor(hex: 0x8A5A00)))
+        case .kartal: RoundedRectangle(cornerRadius: 6).fill(.black)
+        case .kanarya: Capsule().fill(Color(uiColor: UIColor(hex: 0x081A4C)))
+        case .firtina: RoundedRectangle(cornerRadius: 20).fill(Color(uiColor: UIColor(hex: 0x4B0A20)))
         }
     }
 
     private func colors(_ hexes: UInt32...) -> [Color] { hexes.map { Color(uiColor: UIColor(hex: $0)) } }
+}
+
+/// Fırtına düğmesinin altındaki su.
+nonisolated private struct WaveShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+            for x in stride(from: rect.minX, through: rect.maxX, by: 4) {
+                path.addLine(to: CGPoint(x: x, y: rect.minY + 4 + sin(x / 16) * 4))
+            }
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        }
+    }
 }
 
 /// Skor hapı ve yuvarlak düğmelerin zemini.
@@ -106,7 +149,8 @@ nonisolated struct PanelShape: Shape {
     let theme: Theme
 
     func path(in rect: CGRect) -> Path {
-        let radius = theme.id == .kristal ? 8 : min(rect.width, rect.height) / 2
+        let isAngular = theme.id == .kristal || theme.id == .kartal
+        let radius = isAngular ? 8 : min(rect.width, rect.height) / 2
         return Path(roundedRect: rect, cornerRadius: radius, style: .continuous)
     }
 }
@@ -138,7 +182,7 @@ struct DimBackground: View {
     let theme: Theme
 
     var body: some View {
-        (theme.isLight ? Color(red: 0.35, green: 0.27, blue: 0.67).opacity(0.5) : Color.black.opacity(0.7))
+        Color(\.veil, of: theme)
             .ignoresSafeArea()
     }
 }
@@ -163,7 +207,7 @@ struct BlockImage: View {
     let side: CGFloat
 
     var body: some View {
-        Image(uiImage: TileArt.image(theme, color: theme.palette[color], side: side))
+        Image(uiImage: TileArt.image(theme, color: color, side: side))
             .padding(-side * (TileArt.overflow - 1) / 2)
             .accessibilityHidden(true)
     }

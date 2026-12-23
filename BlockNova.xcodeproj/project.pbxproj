@@ -360,6 +360,7 @@
 		EEC9061E2F634E3600EC79B9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Jole AppIcon-Kristal AppIcon-Aslan AppIcon-Kartal AppIcon-Kanarya AppIcon-Firtina";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BlockNova/SupportingFiles/BlockNova.entitlements;
@@ -397,6 +398,7 @@
 		EEC9061F2F634E3600EC79B9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Jole AppIcon-Kristal AppIcon-Aslan AppIcon-Kartal AppIcon-Kanarya AppIcon-Firtina";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BlockNova/SupportingFiles/BlockNova.entitlements;

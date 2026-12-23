@@ -7,7 +7,8 @@ struct RootView: View {
 
     var body: some View {
         content
-            .fullScreenCover(isPresented: $router.isSettingsPresented) {
+            // Temalar denenirken her dokunuşta uyarı çıkmasın diye simge, Ayarlar kapanınca değişir.
+            .fullScreenCover(isPresented: $router.isSettingsPresented, onDismiss: { AppIcon.apply(settings.theme) }) {
                 SettingsView(
                     settings: settings,
                     onClose: { router.isSettingsPresented = false },

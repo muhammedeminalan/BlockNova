@@ -6,19 +6,25 @@ nonisolated enum TileArt {
     /// Görsel bloktan büyüktür; Nova'nın ışıması kenardan taşar.
     static let overflow: CGFloat = 1.4
 
-    static func image(_ theme: Theme, color: UIColor, side: CGFloat) -> UIImage {
+    static func image(_ theme: Theme, color index: Int, side: CGFloat) -> UIImage {
         let margin = side * (overflow - 1) / 2
         return Drawing.image(size: CGSize(width: side * overflow, height: side * overflow)) { context in
             context.translateBy(x: margin, y: margin)
-            draw(theme, color: color, side: side, in: context)
+            draw(theme, color: index, side: side, in: context)
         }
     }
 
-    static func draw(_ theme: Theme, color: UIColor, side: CGFloat, in context: CGContext) {
+    /// `index`: temanın paletindeki sıra.
+    static func draw(_ theme: Theme, color index: Int, side: CGFloat, in context: CGContext) {
+        let color = theme.palette[index], second = theme.secondColor(index)
         switch theme.id {
         case .nova: drawNova(color, side, context)
         case .jole: drawJole(color, side, context)
         case .kristal: drawKristal(color, side, context)
+        case .aslan: drawAslan(color, second, side, context)
+        case .kartal: drawKartal(color, second, side, context)
+        case .kanarya: drawKanarya(color, second, side, context)
+        case .firtina: drawFirtina(color, second ?? color, side, context)
         }
     }
 
@@ -95,15 +101,10 @@ nonisolated enum TileArt {
         let u = cell / 44
         return Drawing.image(size: CGSize(width: side + margin * 2, height: side + margin * 2)) { context in
             context.translateBy(x: margin, y: margin)
-            func frame(_ outset: CGFloat, _ radius: CGFloat, dy: CGFloat = 0) -> UIBezierPath {
-                roundedRect(-outset * u, (dy - outset) * u, side + 2 * outset * u, side + 2 * outset * u, radius * u)
-            }
+            let shape = BoardShape(cell: cell)
+            func frame(_ outset: CGFloat, _ radius: CGFloat, dy: CGFloat = 0) -> UIBezierPath { shape.frame(outset, radius, dy: dy) }
             func cells(inset: CGFloat, radius: CGFloat, _ draw: (UIBezierPath, CGRect) -> Void) {
-                for point in GameBoard.allPoints {
-                    let rect = CGRect(x: CGFloat(point.col) * cell, y: CGFloat(point.row) * cell, width: cell, height: cell)
-                        .insetBy(dx: inset * u, dy: inset * u)
-                    draw(roundedRect(rect.minX, rect.minY, rect.width, rect.height, radius * u), rect)
-                }
+                shape.cells(inset: inset, radius: radius) { path, rect, _ in draw(path, rect) }
             }
 
             switch theme.id {
@@ -130,7 +131,30 @@ nonisolated enum TileArt {
                         UIColor.black.withAlphaComponent(0.25)
                     )
                 }
+            case .aslan: boardAslan(shape, context)
+            case .kartal: boardKartal(shape, context)
+            case .kanarya: boardKanarya(shape, context)
+            case .firtina: boardFirtina(shape, context)
             }
+        }
+    }
+}
+
+/// Tahtanın çerçevesi ve hücreleri. Ölçüler 44 pt'lik hücreye göre yazılır.
+nonisolated struct BoardShape {
+    let cell: CGFloat
+    var side: CGFloat { cell * CGFloat(GameBoard.size) }
+    private var unit: CGFloat { cell / 44 }
+
+    func frame(_ outset: CGFloat, _ radius: CGFloat, dy: CGFloat = 0) -> UIBezierPath {
+        roundedRect(-outset * unit, (dy - outset) * unit, side + 2 * outset * unit, side + 2 * outset * unit, radius * unit)
+    }
+
+    func cells(inset: CGFloat, radius: CGFloat, _ draw: (UIBezierPath, CGRect, GridPoint) -> Void) {
+        for point in GameBoard.allPoints {
+            let rect = CGRect(x: CGFloat(point.col) * cell, y: CGFloat(point.row) * cell, width: cell, height: cell)
+                .insetBy(dx: inset * unit, dy: inset * unit)
+            draw(roundedRect(rect.minX, rect.minY, rect.width, rect.height, radius * unit), rect, point)
         }
     }
 }

@@ -21,6 +21,12 @@ nonisolated enum Drawing {
         })
     }
 
+    static func path(_ build: (UIBezierPath) -> Void) -> UIBezierPath {
+        let path = UIBezierPath()
+        build(path)
+        return path
+    }
+
     static func polygon(_ points: [CGPoint]) -> UIBezierPath {
         let path = UIBezierPath()
         for (index, point) in points.enumerated() {
@@ -50,6 +56,26 @@ nonisolated extension CGContext {
         saveGState()
         addPath(path.cgPath)
         clip()
+        body()
+        restoreGState()
+    }
+
+    /// Merkezi (x, y) olan elips.
+    func oval(_ x: CGFloat, _ y: CGFloat, _ a: CGFloat, _ b: CGFloat, _ color: UIColor, angle: CGFloat = 0) {
+        at(x, y, angle: angle) { fill(UIBezierPath(ovalIn: CGRect(x: -a, y: -b, width: a * 2, height: b * 2)), color) }
+    }
+
+    func dot(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ color: UIColor) { oval(x, y, radius, radius, color) }
+
+    func polygon(_ color: UIColor, _ points: (CGFloat, CGFloat)...) {
+        fill(Drawing.polygon(points.map { CGPoint(x: $0.0, y: $0.1) }), color)
+    }
+
+    /// Başlangıç noktasını taşıyıp döndürerek çizer.
+    func at(_ x: CGFloat, _ y: CGFloat, angle: CGFloat = 0, _ body: () -> Void) {
+        saveGState()
+        translateBy(x: x, y: y)
+        rotate(by: angle)
         body()
         restoreGState()
     }

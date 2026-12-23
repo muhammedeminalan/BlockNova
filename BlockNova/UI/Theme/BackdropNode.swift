@@ -16,6 +16,7 @@ final class BackdropNode: SKNode {
     }
     private var drifters: [Drifter] = []
     private let glow = SKSpriteNode()
+    private var scenery: FanScenery?
 
     /// `focus`: ışığın toplandığı yer (oyunda skor ya da tahta).
     init(theme: Theme, size: CGSize, focus: CGPoint) {
@@ -37,6 +38,10 @@ final class BackdropNode: SKNode {
         case .nova: buildNova()
         case .jole: buildJole()
         case .kristal: buildKristal()
+        case .aslan, .kartal, .kanarya, .firtina:
+            let scenery = FanScenery(theme: theme, size: size)
+            addChild(scenery)
+            self.scenery = scenery
         }
     }
 
@@ -73,6 +78,8 @@ final class BackdropNode: SKNode {
         case .kristal:
             glow.alpha = pulse * 0.35
             glow.zRotation = -time * 0.4
+        case .aslan, .kartal, .kanarya, .firtina:
+            scenery?.advance(time: time, dt: dt, pulse: pulse)
         }
     }
 
@@ -177,6 +184,8 @@ final class BackdropNode: SKNode {
                 }
             }
             context.stroke(diamonds, UIColor(hex: 0xFFD9A0).withAlphaComponent(0.07), width: 1)
+        case .aslan, .kartal, .kanarya, .firtina:
+            FanScenery.drawBase(theme, size, context)
         }
     }
 }

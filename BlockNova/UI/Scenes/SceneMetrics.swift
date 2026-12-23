@@ -32,8 +32,11 @@ struct SceneMetrics: Equatable {
     }
 
     var slotSize: CGSize {
-        CGSize(width: min(size.width, 640) / CGFloat(GameSession.traySize), height: trayHeight * 0.78)
+        CGSize(width: boardSide / CGFloat(GameSession.traySize), height: trayHeight * 0.78)
     }
+
+    /// Tepsi plakası; tahtanın çerçevesiyle aynı genişliktedir.
+    var traySize: CGSize { CGSize(width: boardSide + cell * 20 / 44, height: trayHeight * 0.9) }
 
     func slotCenter(_ index: Int) -> CGPoint {
         let offset = CGFloat(index) - CGFloat(GameSession.traySize - 1) / 2
