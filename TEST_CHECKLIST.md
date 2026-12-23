@@ -7,10 +7,10 @@
 
 ## Home
 - [ ] Home renders without stutter.
-- [ ] High score value updates when `highScoreUpdated` notification is posted.
+- [ ] High score on Home shows the new record after a record game.
 - [ ] `Play` opens the game screen.
 - [ ] `Settings` opens full screen and closes correctly.
-- [ ] `Leaderboard` opens Game Center UI when available.
+- [ ] `Leaderboard` opens Game Center when signed in, otherwise shows the sign-in alert.
 
 ## Game Integration (Gameplay unchanged)
 - [ ] Drag/drop still works as before.
@@ -19,8 +19,13 @@
 - [ ] `Replay` restarts game in place.
 - [ ] `Home` returns to SwiftUI Home screen.
 - [ ] In-game screen has no SwiftUI HUD overlap on gameplay area.
+- [ ] Dragging follows the finger without a hitch, including the first drag after launch (real device).
 
 ## Settings
+- [ ] Changing the theme mid-game keeps the board, tray, score and streak.
+- [ ] Theme choice persists across app relaunch.
+- [ ] Music and sound toggles work independently.
+- [ ] Game music stays silent while the player's own music is playing.
 - [ ] Sound toggle persists across app relaunch.
 - [ ] Haptic toggle persists across app relaunch.
 - [ ] Closing Settings returns to previous screen cleanly.

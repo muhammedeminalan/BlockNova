@@ -4,8 +4,8 @@
   <p><b>SwiftUI + SpriteKit hibrit mimari ile geliştirilen native iOS blok bulmaca oyunu</b></p>
   <p>Sürükle. Yerleştir. Satır ve sütunları temizle. Zinciri büyüt.</p>
 
-[![iOS](https://img.shields.io/badge/iOS-15.6%2B-0A84FF?style=for-the-badge&logo=apple&logoColor=white)](https://developer.apple.com/ios/)
-[![Swift](https://img.shields.io/badge/Swift-5.0-FA7343?style=for-the-badge&logo=swift&logoColor=white)](https://swift.org)
+[![iOS](https://img.shields.io/badge/iOS-18.0%2B-0A84FF?style=for-the-badge&logo=apple&logoColor=white)](https://developer.apple.com/ios/)
+[![Swift](https://img.shields.io/badge/Swift-6.0-FA7343?style=for-the-badge&logo=swift&logoColor=white)](https://swift.org)
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-UI-0EA5E9?style=for-the-badge)](https://developer.apple.com/xcode/swiftui/)
 [![SpriteKit](https://img.shields.io/badge/SpriteKit-Gameplay-7C3AED?style=for-the-badge)](https://developer.apple.com/spritekit/)
 [![CI](https://img.shields.io/github/actions/workflow/status/muhammedeminalan/BlockNova/ios-ci.yml?branch=main&style=for-the-badge&label=iOS%20CI)](https://github.com/muhammedeminalan/BlockNova/actions/workflows/ios-ci.yml)
@@ -52,12 +52,14 @@ flowchart TD
     C --> D["LoadingView"]
     C --> E["HomeView"]
     C --> F["GameContainerView"]
-    F --> G["GameContainerViewController (UIKit Bridge)"]
-    G --> H["GameScene (SpriteKit Core)"]
-    H --> I["GridNode / PieceNode / PreviewSlotNode"]
-    H --> J["GameManager + ShapeDispenser"]
-    H --> K["GameSaveManager + CloudManager"]
-    H --> L["SwiftUI Overlay: HUD / Combo / GameOver"]
+    F --> G["GameScreenModel"]
+    G --> H["GameSession (kurallar + kayıt)"]
+    G --> I["GameScene (SpriteKit)"]
+    I -- "hamle" --> H
+    H -- "MoveOutcome" --> I
+    I --> J["BoardNode / PieceNode / ClearEffects"]
+    H --> K["GameBoard / ScoreRules / ShapeDispenser"]
+    H --> L["GameSaveStore / HighScoreStore"]
 ```
 
 Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -68,9 +70,9 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 <div align="center">
 
-| Ana Ekran | Oyun Başlangıcı | Oynanış | Oyun Sonu |
+| Nova | Jöle | Kristal | Oyun Sonu |
 |:---------:|:---------------:|:-------:|:---------:|
-| <img src="screenshot/02_home.png" width="170"/> | <img src="screenshot/03_game_start.png" width="170"/> | <img src="screenshot/04_game_play.png" width="170"/> | <img src="screenshot/05_game_over.png" width="170"/> |
+| <img src="screenshot/tema-nova.png" width="170"/> | <img src="screenshot/tema-jole.png" width="170"/> | <img src="screenshot/tema-kristal.png" width="170"/> | <img src="screenshot/oyun-sonu.png" width="170"/> |
 
 </div>
 
@@ -79,14 +81,16 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 ## Öne Çıkan Özellikler
 
 - 8x8 oyun tahtası ve akıcı sürükle-bırak deneyimi
-- 29 farklı blok şekli (micro/line/rectangle/corner/zigzag)
-- Milestone bazlı combo efekt akışı (`5`, `10`, `15` zinciri)
-- Kırılan hücre üstünde puan popup animasyonları
+- 47 farklı blok şekli (çizgi, dikdörtgen, L, T, S/Z, köşe, çapraz)
+- Her üçlünün mutlaka bir çözümü var: dağıtıcı bunu kanıtlamadan parça vermez
+- Üç tema: Nova (varsayılan), Jöle ve Kristal; Ayarlar’dan, oyun sırasında da değişir
+- Her temaya özel kırılma animasyonu, kombo yazısı, ses efektleri ve arka plan müziği
+- Üst üste çizgi kırdıkça 8 kata kadar büyüyen kombo çarpanı, tahta boşaltma ödülü
 - Canlı skor animasyonlu oyun içi HUD
 - iCloud + local fallback high score senkronu
 - Game Center liderlik tablosu entegrasyonu
 - Oyun state kalıcılığı (arka plan/kapanış sonrası devam)
-- Ses + titreşim ayarları
+- Müzik, ses efekti ve titreşim ayarları
 
 ---
 
@@ -97,36 +101,29 @@ BlockNova/
 ├── App/
 │   ├── BlockNovaApp.swift
 │   ├── RootView.swift
-│   ├── AppRouter.swift
-│   └── AppDelegate.swift
-├── Core/
-│   ├── Constants.swift
-│   ├── CloudManager.swift
-│   ├── GameSaveManager.swift
-│   ├── HapticManager.swift
-│   ├── SoundManager.swift
-│   └── NotificationNames.swift
+│   └── AppRouter.swift
 ├── Game/
 │   ├── Models/
 │   ├── Logic/
-│   └── ViewModels/
+│   └── Session/
+├── Services/
 ├── UI/
+│   ├── Theme/
+│   ├── Effects/
 │   ├── Loading/
 │   ├── Home/
 │   ├── Settings/
 │   ├── Game/
-│   │   └── Components/
 │   ├── Scenes/
-│   ├── Nodes/
-│   └── Common/
-├── Utils/
-│   └── SettingsManager.swift
+│   └── Nodes/
 ├── Resources/
 │   ├── Assets.xcassets/
-│   ├── Base.lproj/LaunchScreen.storyboard
 │   └── Sounds/
 └── SupportingFiles/
     └── BlockNova.entitlements
+BlockNovaTests/
+Tools/
+└── generate_sounds.py
 ```
 
 ---
@@ -145,7 +142,7 @@ open BlockNova.xcodeproj
 
 1. Gereksinimler
 - Güncel stabil Xcode sürümü
-- iOS 15.6+ hedefleyen bir cihaz/simulator
+- iOS 18+ hedefleyen bir cihaz/simulator
 - App Store/Game Center testleri için Apple ID (fiziksel cihaz önerilir)
 
 2. Projeyi aç
@@ -179,12 +176,13 @@ open BlockNova.xcodeproj
 
 CI pipeline şu adımları otomatik koşar:
 - Debug build
+- Unit testler
 - Release build
 - Static analyze
 
 Workflow: [ios-ci.yml](.github/workflows/ios-ci.yml)
 
-Not: Projede henüz test target tanımlı değil; bu yüzden ana kalite kapısı build + analyze + manuel smoke test.
+Testler `BlockNovaTests/` altında; Xcode’da `Cmd+U` ile çalışır.
 
 ---
 

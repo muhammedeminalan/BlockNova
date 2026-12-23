@@ -1,93 +1,91 @@
 import SwiftUI
 
 struct HomeView: View {
-    @StateObject private var viewModel: HomeViewModel
+    let highScore: Int
     let onPlay: () -> Void
-    let onOpenLeaderboard: () -> Void
+    /// Liderlik tablosu açılamadıysa false döner.
+    let onOpenLeaderboard: () -> Bool
     let onOpenSettings: () -> Void
 
-    @State private var reveal = false
-    @State private var pulse = false
-
-    init(
-        viewModel: HomeViewModel,
-        onPlay: @escaping () -> Void,
-        onOpenLeaderboard: @escaping () -> Void,
-        onOpenSettings: @escaping () -> Void
-    ) {
-        _viewModel = StateObject(wrappedValue: viewModel)
-        self.onPlay = onPlay
-        self.onOpenLeaderboard = onOpenLeaderboard
-        self.onOpenSettings = onOpenSettings
-    }
+    @Environment(\.theme) private var theme
+    @State private var heroFrame: CGRect?
+    @State private var isRevealed = false
+    @State private var showsSignInHint = false
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                HomeBackgroundView()
-                    .ignoresSafeArea()
+        ZStack {
+            BackdropView(theme: theme, hero: heroFrame)
 
-                VStack(spacing: 18) {
-                    Spacer(minLength: max(12, proxy.safeAreaInsets.top + 6))
+            VStack(spacing: 0) {
+                GameLogo()
+                    .padding(.top, 28)
+                    .scaleEffect(isRevealed ? 1 : 0.6)
+                    .opacity(isRevealed ? 1 : 0)
 
-                    HomeHeaderView()
+                Color.clear
+                    .frame(maxHeight: .infinity)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { heroFrame = $0 }
 
-                    HomeHighScoreCardView(
-                        highScore: viewModel.highScore,
-                        pulse: pulse
-                    )
+                RecordPill(score: highScore, fontSize: 18)
+                    .padding(.bottom, 28)
 
-                    HomePrimaryPlayButton(action: onPlay)
+                PrimaryButton(title: "OYNA", action: onPlay)
+                    .frame(maxWidth: 280)
+                    .padding(.bottom, 28)
 
-                    secondaryButtons
-
-                    Spacer(minLength: max(18, proxy.safeAreaInsets.bottom + 10))
+                HStack(spacing: 64) {
+                    RoundButton(title: "Liderlik", symbol: "trophy.fill") { showsSignInHint = !onOpenLeaderboard() }
+                    RoundButton(title: "Ayarlar", symbol: "gearshape.fill", action: onOpenSettings)
                 }
-                .padding(.horizontal, 22)
-                .scaleEffect(reveal ? 1.0 : 0.94)
-                .opacity(reveal ? 1.0 : 0.0)
-                .animation(
-                    .spring(response: 0.5, dampingFraction: 0.83),
-                    value: reveal
-                )
+                .padding(.bottom, 20)
             }
+            .padding(.horizontal, 24)
         }
         .onAppear {
-            viewModel.refreshHighScore()
-            startEntranceIfNeeded()
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { isRevealed = true }
         }
-    }
-
-    private var secondaryButtons: some View {
-        VStack(spacing: 12) {
-            HomeSecondaryButton(
-                title: "Liderlik",
-                systemImage: "trophy.fill",
-                tint: Color(red: 0.0, green: 0.83, blue: 1.0),
-                action: onOpenLeaderboard
-            )
-
-            HomeSecondaryButton(
-                title: "Ayarlar",
-                systemImage: "gearshape.fill",
-                tint: .white,
-                action: onOpenSettings
-            )
+        .alert("Game Center'a giriş yapılmamış", isPresented: $showsSignInHint) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("Liderlik tablosu için iPhone Ayarları > Game Center bölümünden giriş yap.")
         }
-    }
-
-    private func startEntranceIfNeeded() {
-        guard !reveal else { return }
-        reveal = true
-        pulse = true
     }
 }
 
-#Preview {
-    HomeView(
-        viewModel: HomeViewModel(),
-        onPlay: {},
-        onOpenLeaderboard: {},
-        onOpenSettings: {}
-    )
+private struct RoundButton: View {
+    @Environment(\.theme) private var theme
+    let title: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .bold))
+                    .frame(width: 54, height: 54)
+                    .background(Color(\.panel, of: theme), in: PanelShape(theme: theme))
+                Text(title)
+                    .font(theme.font(13, .body))
+            }
+            .foregroundStyle(Color(\.ink, of: theme))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+}
+
+#Preview("Nova") {
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+}
+
+#Preview("Jöle") {
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+        .environment(\.theme, .jole)
+}
+
+#Preview("Kristal") {
+    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenSettings: {})
+        .environment(\.theme, .kristal)
 }

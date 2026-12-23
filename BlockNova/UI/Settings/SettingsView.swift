@@ -1,223 +1,142 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @ObservedObject var viewModel: SettingsViewModel
-    let showsReturnToHomeButton: Bool
-    let onReturnToHome: (() -> Void)?
+    @Bindable var settings: SettingsManager
+    let onClose: () -> Void
+    /// Yalnızca oyun içinden açıldığında verilir.
+    var onReturnToHome: (() -> Void)?
 
-    init(
-        viewModel: SettingsViewModel,
-        showsReturnToHomeButton: Bool = false,
-        onReturnToHome: (() -> Void)? = nil
-    ) {
-        self.viewModel = viewModel
-        self.showsReturnToHomeButton = showsReturnToHomeButton
-        self.onReturnToHome = onReturnToHome
-    }
+    private var theme: Theme { settings.theme }
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                background
-                    .ignoresSafeArea()
+        ZStack {
+            BackdropView(theme: theme)
 
-                VStack(spacing: 20) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
                     header
 
-                    VStack(spacing: 16) {
-                        settingsCard
-
-                        if showsReturnToHomeButton {
-                            returnToHomeCard
-                        }
+                    Text("Tema")
+                        .font(theme.font(18))
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(Theme.all) { option in
+                        ThemeCard(option: option, isSelected: option == theme, current: theme) { select(option) }
                     }
-                    .padding(.horizontal, 20)
 
-                    Spacer(minLength: 12)
+                    Text("Ses ve titreşim")
+                        .font(theme.font(18))
+                        .padding(.top, 6)
+                        .accessibilityAddTraits(.isHeader)
+                    toggles
+
+                    if let onReturnToHome {
+                        PrimaryButton(title: "Ana Menüye Dön", fontSize: 18) {
+                            TapFeedback.play(.medium)
+                            onReturnToHome()
+                        }
+                        .padding(.top, 8)
+                    }
                 }
-                .padding(.top, max(16, proxy.safeAreaInsets.top + 8))
-                .padding(.bottom, max(24, proxy.safeAreaInsets.bottom + 12))
+                .foregroundStyle(Color(\.ink, of: theme))
+                .padding(20)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-    }
-
-    private var background: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.05, green: 0.06, blue: 0.15),
-                Color(red: 0.03, green: 0.03, blue: 0.10),
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .overlay(
-            RadialGradient(
-                colors: [
-                    Color.white.opacity(0.06),
-                    Color.clear,
-                ],
-                center: .top,
-                startRadius: 40,
-                endRadius: 320
-            )
-        )
+        .environment(\.theme, theme)
     }
 
     private var header: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Button(action: { viewModel.close() }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 16, weight: .bold))
-                        Text("Geri")
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    .foregroundColor(.white.opacity(0.9))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.08))
-                    .clipShape(Capsule())
-                    .overlay(
-                        Capsule()
-                            .stroke(Color.white.opacity(0.18), lineWidth: 1)
-                    )
-                }
-
-                Spacer()
-            }
-
+        HStack {
             Text("Ayarlar")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text("Oyun deneyimini kişiselleştir")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundColor(.white.opacity(0.6))
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 20)
-    }
-
-    private var settingsCard: some View {
-        card {
-            VStack(spacing: 14) {
-                SettingsToggleRow(
-                    title: "Ses Efektleri",
-                    isOn: $viewModel.isSoundEnabled
-                )
-
-                Divider().background(Color.white.opacity(0.08))
-
-                SettingsToggleRow(
-                    title: "Titreşim",
-                    isOn: $viewModel.isHapticEnabled
-                )
-            }
-        }
-    }
-
-    private var returnToHomeCard: some View {
-        card {
-            Button(action: handleReturnToHome) {
-                HStack(spacing: 10) {
-                    Image(systemName: "house.fill")
-                        .font(.system(size: 16, weight: .bold))
-
-                    Text("Ana Menüye Dön")
-                        .font(.system(size: 16, weight: .bold))
-
-                    Spacer()
-
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 14, weight: .semibold))
-                }
-                .foregroundColor(.white)
-                .padding(.vertical, 4)
+                .font(theme.font(32))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button {
+                TapFeedback.play()
+                onClose()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(width: 44, height: 44)
+                    .background(Color(\.panel, of: theme), in: PanelShape(theme: theme))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Kapat")
         }
     }
 
-    private func card<Content: View>(@ViewBuilder content: () -> Content)
-        -> some View
-    {
-        content()
-            .padding(16)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white.opacity(0.06))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                    )
-            )
+    private var toggles: some View {
+        VStack(spacing: 14) {
+            Toggle("Müzik", isOn: $settings.isMusicEnabled)
+            Toggle("Ses efektleri", isOn: $settings.isSoundEnabled)
+            Toggle("Titreşim", isOn: $settings.isHapticEnabled)
+        }
+        .font(theme.font(16, .body))
+        .tint(Color(\.accent, of: theme))
+        .padding(16)
+        .background(Color(\.panel, of: theme), in: .rect(cornerRadius: min(theme.cardRadius, 20)))
+        .onChange(of: settings.isMusicEnabled) { TapFeedback.play() }
+        .onChange(of: settings.isSoundEnabled) { TapFeedback.play() }
+        .onChange(of: settings.isHapticEnabled) { TapFeedback.play() }
     }
 
-    private func handleReturnToHome() {
-        HapticManager.impact(.medium)
-        onReturnToHome?()
+    private func select(_ option: Theme) {
+        guard option != theme else { return }
+        settings.theme = option
+        // Tıklama yeni temanın sesiyle duyulsun.
+        SoundPlayer.shared.use(option)
+        TapFeedback.play(.medium)
     }
 }
 
-private struct SettingsToggleRow: View {
-    let title: String
-    let isOn: Binding<Bool>
+/// Seçeneği kendi renkleri, yazı tipi ve bloklarıyla gösterir.
+private struct ThemeCard: View {
+    let option: Theme
+    let isSelected: Bool
+    /// Seçili çerçeve, ekranın o anki zemininde görünür kalmalı.
+    let current: Theme
+    let action: () -> Void
 
     var body: some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.white.opacity(0.9))
-
-            Spacer()
-
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .toggleStyle(PremiumToggleStyle())
-        }
-    }
-}
-
-private struct PremiumToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-
-            ZStack {
-                Capsule()
-                    .fill(
-                        configuration.isOn
-                            ? Color(red: 0.0, green: 0.82, blue: 0.35)
-                            : Color.white.opacity(0.2)
-                    )
-                    .frame(width: 52, height: 30)
-                    .overlay(
-                        Capsule()
-                            .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                    )
-
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 24, height: 24)
-                    .shadow(
-                        color: Color.black.opacity(0.3),
-                        radius: 4,
-                        x: 0,
-                        y: 2
-                    )
-                    .offset(x: configuration.isOn ? 11 : -11)
-                    .animation(
-                        .easeOut(duration: 0.18),
-                        value: configuration.isOn
-                    )
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(option.name)
+                        .font(option.font(20))
+                        .foregroundStyle(Color(\.ink, of: option))
+                    Text(option.tagline)
+                        .font(option.font(12, .body))
+                        .foregroundStyle(Color(\.soft, of: option))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 3) {
+                    ForEach([0, 2, 4], id: \.self) { BlockImage(theme: option, color: $0, side: 32) }
+                }
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color(\.accent, of: option))
             }
-            .onTapGesture { configuration.isOn.toggle() }
+            .padding(.horizontal, 16)
+            .frame(height: 84)
+            .background(
+                LinearGradient(colors: option.background.map { Color(uiColor: $0) }, startPoint: .top, endPoint: .bottom),
+                in: .rect(cornerRadius: 20)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(Color(\.ink, of: current).opacity(isSelected ? 1 : 0.2), lineWidth: isSelected ? 3 : 1)
+            }
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(option.name) teması")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
+
 #Preview {
-    SettingsView(viewModel: SettingsViewModel())
+    SettingsView(settings: .shared, onClose: {})
 }

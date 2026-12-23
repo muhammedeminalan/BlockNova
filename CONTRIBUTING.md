@@ -5,7 +5,7 @@ Katkın için teşekkürler. Bu dosya, projeye güvenli ve tutarlı katkı yapma
 ## 1) Ön Koşullar
 
 - Güncel stabil Xcode
-- iOS 15.6+ hedefleyebilen cihaz/simulator
+- iOS 18+ hedefleyebilen cihaz/simulator
 - Git
 
 ## 2) Kurulum
@@ -60,6 +60,8 @@ xcodebuild -project BlockNova.xcodeproj -scheme BlockNova -configuration Debug -
 xcodebuild -project BlockNova.xcodeproj -scheme BlockNova -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project BlockNova.xcodeproj -scheme BlockNova -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO analyze
 ```
+
+Unit testleri Xcode’da `Cmd+U` ile çalıştır.
 
 Manuel smoke test:
 - Home -> Game -> Settings -> Home

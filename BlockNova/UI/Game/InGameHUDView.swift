@@ -1,172 +1,96 @@
+// Skor, rekor ve seri göstergesi. Toplam yüksekliği SceneMetrics.hudHeight'a sığmalıdır.
+
 import SwiftUI
 
 struct InGameHUDView: View {
     let score: Int
     let highScore: Int
+    /// Kombo çarpanı; 1 ise gösterilmez.
+    let multiplier: Int
+    /// Kombonun bozulmasına kaç hamle kaldı.
+    let streakMovesLeft: Int
     let onSettingsTap: () -> Void
 
+    @Environment(\.theme) private var theme
     @State private var displayedScore: Double = 0
-    @State private var scorePulseScale: CGFloat = 1
-    @State private var scoreGlowOpacity: Double = 0
-    @State private var gradientPhase: Double = 0
+    @State private var scoreScale: CGFloat = 1
 
     var body: some View {
-        GeometryReader { proxy in
-            let topInset = max(10, proxy.safeAreaInsets.top + 2)
-
-            ZStack(alignment: .top) {
-                VStack(spacing: 0) {
-                    HStack(spacing: 8) {
-                        Text("♛")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundStyle(Color.yellow.opacity(0.95))
-
-                        Text(plainNumber(highScore))
-                            .font(
-                                .system(
-                                    size: 24,
-                                    weight: .heavy,
-                                    design: .rounded
-                                )
-                            )
-                            .foregroundStyle(Color.yellow.opacity(0.95))
-                            .minimumScaleFactor(0.65)
-                            .lineLimit(1)
-
-                        Spacer()
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, topInset)
-
-                    ZStack {
-                        scoreText
-                            .foregroundStyle(Color.white.opacity(0.22))
-
-                        scoreGradient
-                            .mask(scoreText)
-                            .shadow(
-                                color: Color.cyan.opacity(
-                                    scoreGlowOpacity * 0.55
-                                ),
-                                radius: 10,
-                                x: 0,
-                                y: 0
-                            )
-
-                        scoreText
-                            .foregroundStyle(Color.white.opacity(0.12))
-                            .blur(radius: 0.8)
-                            .opacity(scoreGlowOpacity * 0.85)
-                    }
-                    .frame(
-                        maxWidth: .infinity,
-                        minHeight: 64,
-                        maxHeight: 64,
-                        alignment: .center
-                    )
-                    .scaleEffect(scorePulseScale)
-                    .padding(.top, 4)
-
-                    Spacer()
+        VStack(spacing: 0) {
+            HStack {
+                RecordPill(score: highScore)
+                Spacer()
+                Button(action: onSettingsTap) {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color(\.ink, of: theme))
+                        .frame(width: 38, height: 38)
+                        .background(Color(\.panel, of: theme), in: PanelShape(theme: theme))
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
-                // Neden: Skor katmani sadece bilgi gostersin, surukleme dokunusunu bloklamasin.
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ayarlar")
+            }
+            .frame(height: 44)
+
+            RollingNumber(value: displayedScore)
+                .font(theme.font(44))
+                .foregroundStyle(Color(\.ink, of: theme))
+                .scaleEffect(scoreScale)
+                .frame(height: 50)
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Skor \(score)")
+
+            streakRow
+                .frame(height: 18)
                 .allowsHitTesting(false)
 
-                HStack {
-                    Spacer()
+            Spacer()
+        }
+        .padding(.top, 4)
+        .padding(.horizontal, 16)
+        .onAppear { displayedScore = Double(score) }
+        .onChange(of: score) { old, new in animateScore(from: old, to: new) }
+    }
 
-                    Button(action: onSettingsTap) {
-                        ZStack {
-                            RoundedRectangle(
-                                cornerRadius: 12,
-                                style: .continuous
-                            )
-                            .fill(Color.black.opacity(0.22))
-                            RoundedRectangle(
-                                cornerRadius: 12,
-                                style: .continuous
-                            )
-                            .stroke(Color.cyan.opacity(0.55), lineWidth: 1.4)
-
-                            Image(systemName: "gearshape.fill")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(Color.yellow.opacity(0.95))
-                        }
-                        .frame(width: 36, height: 36)
+    @ViewBuilder
+    private var streakRow: some View {
+        if multiplier > 1 {
+            HStack(spacing: 10) {
+                Text("Kombo ×\(multiplier)")
+                    .contentTransition(.numericText())
+                    .font(theme.font(14, .body))
+                HStack(spacing: 5) {
+                    ForEach(0..<GameSession.streakGraceMoves, id: \.self) { index in
+                        Circle()
+                            .frame(width: 8, height: 8)
+                            .opacity(index < streakMovesLeft ? 1 : 0.25)
                     }
-                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, topInset - 1)
             }
-            .ignoresSafeArea()
-            .onAppear {
-                displayedScore = Double(score)
-            }
-            .onChange(of: score) { newScore in
-                animateScoreChange(to: newScore)
-            }
+            .foregroundStyle(Color(\.accent, of: theme))
+            .transition(.opacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Kombo \(multiplier), bozulmasına \(streakMovesLeft) hamle")
         }
     }
 
-    private var scoreText: some View {
-        AnimatedCounterTextView(
-            value: displayedScore,
-            fontSize: 56,
-            formatter: plainNumber
-        )
-    }
-
-    private var scoreGradient: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 1.00, green: 0.96, blue: 0.78),
-                Color(red: 1.00, green: 0.82, blue: 0.28),
-                Color(red: 0.36, green: 0.95, blue: 1.00),
-                Color.white,
-            ],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
-        .hueRotation(.degrees(gradientPhase * 40))
-    }
-
-    private func animateScoreChange(to newScore: Int) {
-        if newScore <= Int(displayedScore) {
-            displayedScore = Double(newScore)
+    private func animateScore(from old: Int, to new: Int) {
+        guard new > old else {
+            displayedScore = Double(new)
             return
         }
-
-        withAnimation(.interpolatingSpring(stiffness: 210, damping: 24)) {
-            displayedScore = Double(newScore)
-            scorePulseScale = 1.05
-        }
-        withAnimation(.easeOut(duration: 0.28).delay(0.05)) {
-            scorePulseScale = 1
-        }
-
-        withAnimation(.easeOut(duration: 0.22)) {
-            scoreGlowOpacity = 1
-        }
-        withAnimation(.easeOut(duration: 0.52).delay(0.08)) {
-            scoreGlowOpacity = 0
-        }
-
-        // Neden: Skor artisinda sabit renk hissini kirip daha canli his vermek.
-        withAnimation(.linear(duration: 0.55)) {
-            gradientPhase += 1
-        }
-    }
-
-    private func plainNumber(_ value: Int) -> String {
-        String(value)
+        withAnimation(.easeOut(duration: 0.5)) { displayedScore = Double(new) }
+        // Büyük kazançta skor daha çok büyür.
+        withAnimation(.easeOut(duration: 0.12)) { scoreScale = new - old >= 100 ? 1.16 : 1.05 }
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.14)) { scoreScale = 1 }
     }
 }
 
-private struct AnimatedCounterTextView: View, Animatable {
+struct RollingNumber: View, Animatable {
     var value: Double
-    let fontSize: CGFloat
-    let formatter: (Int) -> String
 
     var animatableData: Double {
         get { value }
@@ -174,23 +98,16 @@ private struct AnimatedCounterTextView: View, Animatable {
     }
 
     var body: some View {
-        Text(formatter(max(0, Int(value.rounded()))))
-            .font(.system(size: fontSize, weight: .heavy, design: .rounded))
-            .minimumScaleFactor(0.55)
-            .lineLimit(1)
+        Text(max(0, Int(value.rounded())), format: .number)
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 }
 
 #Preview {
     ZStack {
-        Color.black
-            .ignoresSafeArea()
-
-        InGameHUDView(
-            score: 8760,
-            highScore: 20000,
-            onSettingsTap: {}
-        )
+        BackdropView(theme: .nova)
+        InGameHUDView(score: 8760, highScore: 20000, multiplier: 3, streakMovesLeft: 2, onSettingsTap: {})
     }
 }

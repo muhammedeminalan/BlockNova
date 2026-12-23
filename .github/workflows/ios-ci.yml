@@ -33,6 +33,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Unit Tests
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcodebuild \
+            -project BlockNova.xcodeproj \
+            -scheme BlockNova \
+            -destination "id=$DEVICE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
       - name: Release Build
         run: |
           xcodebuild \
