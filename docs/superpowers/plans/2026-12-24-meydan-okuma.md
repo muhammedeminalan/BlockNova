@@ -48,7 +48,7 @@ bir kopyada derlendi; 34 test geçti (28 eski + 6 yeni). Gerçek Game Center ile
 
 - [x] Türkçe metinler ve iki adet 3840 × 2160 görsel (`docs/game-center/`).
 - [x] `Tools/setup_game_center.py`: tabloyu, meydan okumayı ve etkinliği oluşturur. `--create` olmadan yalnızca gösterir.
-- [ ] **Kullanıcı onayından sonra** `python3 Tools/setup_game_center.py --create`.
+- [x] Kullanıcı onayıyla oluşturuldu (2026-12-24). Henüz incelemeye gönderilmedi.
 
 ## Görev 3: iPhone'da deneme (iOS 26+, iki Apple hesabı)
 

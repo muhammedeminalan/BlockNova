@@ -74,10 +74,10 @@ def localize(kind, singular, record, name, description, image):
     version = localization = None
     if record:
         versions = items("game-center", kind, "versions", "list", f"--{singular}-id", record)
-        if not versions:
-            sys.exit(f"Durdu: {singular} sürümü bulunamadı.")
-        version = versions[0]["id"]
-        found = items("game-center", kind, "localizations", "list", "--version-id", version)
+        # `create --create-initial-version` asc 5.14'te hata veriyor; sürüm ayrıca eklenir.
+        version = ensure("sürüm", versions, lambda: asc(
+            "game-center", kind, "versions", "create", f"--{singular}-id", record))
+        found = [] if version is None else items("game-center", kind, "localizations", "list", "--version-id", version)
         localization = [r for r in found if r["attributes"]["locale"] == LOCALE]
     localization = ensure(f"Türkçe metin: {name}", localization, lambda: asc(
         "game-center", kind, "localizations", "create", "--version-id", version,
@@ -109,16 +109,14 @@ def main():
     print(f"\nMeydan okuma {CHALLENGE}")
     challenge = ensure("meydan okuma", find("challenges", CHALLENGE), lambda: asc(
         "game-center", "challenges", "create", "--app", APP, "--reference-name", "Endless",
-        "--vendor-id", CHALLENGE, "--leaderboard-id", leaderboard, "--repeatable", "true",
-        "--create-initial-version", "true"))
+        "--vendor-id", CHALLENGE, "--leaderboard-id", leaderboard, "--repeatable", "true"))
     localize("challenges", "challenge", challenge, "En Yüksek Skor",
              "Boş tahtayla başla, çizgileri kır, arkadaşlarının skorunu geç.", "meydan-okuma.jpg")
 
     print(f"\nEtkinlik {ACTIVITY}")
     activity = ensure("etkinlik", find("activities", ACTIVITY), lambda: asc(
         "game-center", "activities", "create", "--app", APP, "--reference-name", "Challenge",
-        "--vendor-id", ACTIVITY, "--play-style", "ASYNCHRONOUS", "--min-players", "1", "--max-players", "1",
-        "--create-initial-version", "true"))
+        "--vendor-id", ACTIVITY, "--play-style", "ASYNCHRONOUS", "--min-players", "1", "--max-players", "1"))
     localize("activities", "activity", activity, "Meydan Okuma",
              "Boş tahtayla yeni bir deneme başlat.", "etkinlik.jpg")
     if CREATE:

@@ -99,7 +99,7 @@ Her adım kendi başına derlenir, testleri geçer ve ayrı commit olur.
 
 - [x] **1. Meydan okuma:** oyun türü, isteğe bağlı kayıt, skor gönderimi, *Arkadaşlar* sayfası, bağlantı.
       Ayrıntı: [plan](../plans/2026-12-24-meydan-okuma.md)
-- [ ] **2. App Store Connect:** görseller ve `Tools/setup_game_center.py` hazır; gönderme kullanıcı onayı bekliyor.
+- [x] **2. App Store Connect:** tablo, meydan okuma ve etkinlik `Tools/setup_game_center.py` ile oluşturuldu; yeni sürümle birlikte incelemeye gönderilecek.
 - [x] **3. Düello çekirdeği:** `PieceSource`, `GameRules`, isteğe bağlı rekor, ortak parça sırası, mesajlar, durum makinesi. Ekran ve GameKit yok.
 - [x] **4. Düello ekranı:** gösterge, geri sayım, sonuç. Yalnızca DEBUG'da çalışan sahte rakiple simülatörde denenir.
 - [x] **5. GameKit bağlantısı:** davet, gelen davet, kopma, tekrar maç.
@@ -135,9 +135,8 @@ Meydan okuma 2. adımdan sonra tek başına yayınlanabilir; düelloyu beklemez.
 
 ## Yapım sırasında doğrulanacaklar
 
-- Apple'ın bir sayfası tekrarlanabilir meydan okumanın *yenilenen* tablo istediğini söylüyor; başka yerler
-  klasik tabloda deneme sayısı ve süre seçilebildiğini anlatıyor. App Store Connect klasik tabloyu kabul etmezse
-  haftalık yenilenen tabloya geçilir.
+- ~~Tekrarlanabilir meydan okuma klasik tabloyu kabul ediyor mu?~~ App Store Connect kabul etti (2026-12-24).
+  Deneme sayısı ve süre seçimi gerçek cihazda görülecek.
 - `inviteOnly` ekranı yakındaki cihazlar için yerel ağ izni metni istiyor mu, gerçek cihazda bakılacak.
 - 250 puanlık ceza ve 120 saniye, gerçek maçlardan sonra ayarlanacak. Kombo çarpanı (en çok ×8) ve 1000 puanlık
   tahta boşaltma ödülü sonradan eklendi; 250 puan bunların yanında hafif kalabilir.
