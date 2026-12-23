@@ -24,6 +24,7 @@
 ## Settings
 - [ ] Changing the theme mid-game keeps the board, tray, score and streak.
 - [ ] Theme choice persists across app relaunch.
+- [ ] Closing Settings after a theme change updates the Home Screen icon; no alert when the theme is unchanged.
 - [ ] Music and sound toggles work independently.
 - [ ] Game music stays silent while the player's own music is playing.
 - [ ] Sound toggle persists across app relaunch.
