@@ -28,7 +28,7 @@ class GameScreenModel(saves: GameSaveStore, highScores: HighScoreStore, theme: T
         private set
 
     init {
-        scene.onMove = { hud = HudState(session) }
+        scene.onMove = { _, _ -> hud = HudState(session) }
         scene.onGameOver = { gameOver = GameOverPresentation(session.score, session.highScore, session.isNewRecord) }
     }
 

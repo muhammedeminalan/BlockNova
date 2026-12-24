@@ -11,6 +11,7 @@ import com.eminalan.blocknova.game.GameBoard
 import com.eminalan.blocknova.game.GameSession
 import com.eminalan.blocknova.game.GridPoint
 import com.eminalan.blocknova.game.MoveOutcome
+import com.eminalan.blocknova.game.duel.DuelMatch
 import com.eminalan.blocknova.services.Feedback
 import com.eminalan.blocknova.services.Haptic
 import com.eminalan.blocknova.services.SoundEffect
@@ -35,7 +36,7 @@ class GameScene(private val session: GameSession, private var theme: Theme, priv
     var onGameOver: () -> Unit = {}
 
     /** Her geçerli hamleden sonra çağrılır. */
-    var onMove: () -> Unit = {}
+    var onMove: (slot: Int, origin: GridPoint) -> Unit = { _, _ -> }
 
     /** Ekran boyutuna bağlı her şey; boyut değişince baştan kurulur. */
     private class Stage(val metrics: SceneMetrics, theme: Theme) {
@@ -131,7 +132,7 @@ class GameScene(private val session: GameSession, private var theme: Theme, priv
     /** Parça tutulduysa true döner. */
     fun touchDown(x: Float, y: Float): Boolean {
         val metrics = stage?.metrics ?: return false
-        if (dragged != null || session.isGameOver) return false
+        if (dragged != null || session.isGameOver || session.isPaused) return false
         val slot = metrics.slotAt(x, height - y)
         val piece = pieces.find { it.slot == slot } ?: return false
         dragged = piece
@@ -169,7 +170,7 @@ class GameScene(private val session: GameSession, private var theme: Theme, priv
         pieces -= piece
         piece.removeFromParent()
         present(outcome, piece, origin)
-        onMove()
+        onMove(piece.slot, origin)
     }
 
     fun touchCancel() {
@@ -229,7 +230,20 @@ class GameScene(private val session: GameSession, private var theme: Theme, priv
             root.run(Action.sequence(Action.wait(0.25f), Action.run(::dealPieces)), key = "deal")
             settleTime = maxOf(settleTime, 0.6f)
         }
+        if (outcome.didResetBoard) presentReset(settleTime)
         if (session.isGameOver) announceGameOver(settleTime + 0.45f)
+    }
+
+    /** Düelloda hamle kalmayınca. Oturumdaki tahta zaten boştur; oyuncu bu sırada oynadıysa o hamle de çizilir. */
+    private fun presentReset(delay: Float) {
+        val reset = Action.run {
+            val stage = stage ?: return@run
+            feedback.play(Haptic.ERROR)
+            feedback.play(SoundEffect.INVALID)
+            stage.board.render(session.board)
+            showBanner("TAHTA YENİLENDİ  −${DuelMatch.STUCK_PENALTY}", stage.metrics)
+        }
+        root.run(Action.sequence(Action.wait(delay), reset), key = "reset")
     }
 
     private fun presentClear(outcome: MoveOutcome, stage: Stage) {

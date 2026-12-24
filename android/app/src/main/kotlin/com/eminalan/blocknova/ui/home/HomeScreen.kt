@@ -2,8 +2,10 @@ package com.eminalan.blocknova.ui.home
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,8 +37,9 @@ import com.eminalan.blocknova.ui.theme.RecordPill
 import com.eminalan.blocknova.ui.theme.Theme
 import com.eminalan.blocknova.ui.theme.ThemedText
 
+/** `onDuel` null ise düello düğmesi görünmez. */
 @Composable
-fun HomeScreen(highScore: Int, onPlay: () -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(highScore: Int, onPlay: () -> Unit, onOpenSettings: () -> Unit, onDuel: (() -> Unit)?) {
     val theme = LocalTheme.current
     val density = LocalDensity.current.density
     var heroArea by remember { mutableStateOf<Rect?>(null) }
@@ -58,10 +61,18 @@ fun HomeScreen(highScore: Int, onPlay: () -> Unit, onOpenSettings: () -> Unit) {
             )
             RecordPill(highScore, Modifier.padding(bottom = 28.dp), fontSize = 18f)
             PrimaryButton(stringResource(R.string.play), onPlay, Modifier.widthIn(max = 280.dp).padding(bottom = 28.dp))
-            IconButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings, diameter = 54.dp)
-            ThemedText(
-                stringResource(R.string.settings), 13f, theme.ink, Modifier.padding(top = 8.dp, bottom = 20.dp), Theme.TextWeight.BODY,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                if (onDuel != null) LabeledButton(R.drawable.ic_duel, stringResource(R.string.duel), onDuel)
+                LabeledButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings)
+            }
         }
+    }
+}
+
+@Composable
+private fun LabeledButton(icon: Int, title: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(icon, title, onClick, diameter = 54.dp)
+        ThemedText(title, 13f, LocalTheme.current.ink, Modifier.padding(top = 8.dp, bottom = 20.dp), Theme.TextWeight.BODY)
     }
 }

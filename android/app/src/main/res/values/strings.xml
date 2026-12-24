@@ -17,7 +17,55 @@
     <string name="main_menu">Ana menü</string>
     <string name="combo">Kombo ×%1$d</string>
 
+    <!-- Düello -->
+    <string name="duel">Düello</string>
+    <string name="duel_intro">Aynı parçalar, 2 dakika. En çok puanı toplayan kazanır.</string>
+    <string name="your_name">Adın</string>
+    <string name="name_hint">Oyuncu</string>
+    <string name="create_room">Oda kur</string>
+    <string name="join_with_code">Koda katıl</string>
+    <string name="room_code">Oda kodu</string>
+    <string name="waiting_hint">Kodu arkadaşına gönder. Girdiği anda maç başlar. Kod 10 dakika geçerli.</string>
+    <string name="share_code">Kodu gönder</string>
+    <string name="share_message">Block Nova\'da düelloya gel! Oda kodu: %1$s</string>
+    <string name="creating_room">Oda kuruluyor</string>
+    <string name="joining_room">Odaya giriliyor</string>
+    <string name="waiting_for_owner">Odadasın. %1$s oyuna dönünce maç başlayacak.</string>
+    <string name="connecting">Sunucuya bağlanılıyor…</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="error_room_not_found">Bu kodla oda yok. Kodu kontrol et.</string>
+    <string name="error_room_full">Oda dolu. Arkadaşından yeni kod iste.</string>
+    <string name="error_expired">Odanın süresi doldu. Yeni oda kur.</string>
+    <string name="error_owner_left">Rakip odadan çıktı.</string>
+    <string name="error_upgrade">Uygulamanın yeni sürümü gerekiyor.</string>
+    <string name="error_server_busy">Sunucu şu an meşgul. Birkaç dakika sonra dene.</string>
+    <string name="error_rate_limited">Çok fazla deneme. Bir dakika bekle.</string>
+    <string name="error_unreachable">Sunucuya ulaşılamadı. İnterneti kontrol et.</string>
+    <string name="you">Sen</string>
+    <string name="reconnecting">Bağlanıyor…</string>
+    <string name="waiting_for_scores">Süre bitti, skorlar geliyor</string>
+    <string name="duel_won">Kazandın!</string>
+    <string name="duel_lost">Kaybettin</string>
+    <string name="duel_draw">Berabere</string>
+    <string name="duel_void">Maç sayılmadı</string>
+    <string name="void_detail">Bir bağlantı sorunu oldu. Kimse kaybetmedi.</string>
+    <string name="opponent_left">%1$s maçtan çıktı.</string>
+    <string name="opponent_dropped">%1$s oyuna dönemedi.</string>
+    <string name="you_dropped">Bağlantın koptu, zamanında dönemedin.</string>
+    <string name="opponent_wants_rematch">%1$s tekrar oynamak istiyor!</string>
+    <string name="waiting_for_rematch">%1$s bekleniyor…</string>
+    <string name="connection_lost">Bağlantı koptu</string>
+    <string name="connection_lost_detail">Sunucuya yeniden ulaşılamadı.</string>
+    <string name="leave_title">Maçtan çıkılsın mı?</string>
+    <string name="leave_detail">Çıkarsan %1$s kazanır.</string>
+    <string name="keep_playing">Devam et</string>
+    <string name="leave">Çık</string>
+
     <!-- Ekran okuyucu -->
+    <string name="leave_match">Maçtan çık</string>
+    <string name="my_score_label">Senin skorun %1$s</string>
+    <string name="opponent_label">%1$s, skor %2$s</string>
+    <string name="time_label">Kalan süre %1$d saniye</string>
     <string name="high_score_label">En yüksek skor %1$s</string>
     <string name="theme_label">%1$s teması</string>
     <string name="score_label">Skor %1$s</string>
