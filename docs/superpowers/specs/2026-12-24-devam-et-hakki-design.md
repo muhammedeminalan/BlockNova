@@ -1,6 +1,8 @@
 # "Devam et" hakkı tasarımı
 
-Tarih: 2026-12-24 · Durum: **onaylandı (2026-12-24)**, yapılıyor · Temel: `origin/main` (1.1.0)
+> Yerini [can sistemi tasarımı](2026-12-24-can-sistemi-design.md) aldı. Skor, kayıt ve boşalan satır kuralları hâlâ geçerlidir.
+
+Tarih: 2026-12-24 · Durum: yapıldı, sonra can sistemine çevrildi · Temel: `origin/main` (1.1.0)
 
 ## Amaç
 
