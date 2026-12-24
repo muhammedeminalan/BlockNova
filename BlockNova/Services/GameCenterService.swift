@@ -91,7 +91,7 @@ final class GameCenterService: ScoreSubmitting {
             let (entry, _) = try await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
             let remote = entry?.score ?? 0
             highScores.record(remote)
-            if highScores.best > remote { submit(highScores.best, mode: .solo) }
+            if highScores.ranked > remote { submit(highScores.ranked, mode: .solo) }
         } catch {
             logger.info("Rekor eşitlenemedi: \(error.localizedDescription)")
         }
