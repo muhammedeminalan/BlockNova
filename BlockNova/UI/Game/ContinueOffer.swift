@@ -10,7 +10,9 @@ enum ContinueOffer: Equatable {
     var title: String {
         switch self {
         case .buy(let price): "Devam et · \(price)"
-        case .credit, .purchasing: "Devam et"
+        case .credit: "Devam et"
+        // Yerinde bekleme göstergesi döner.
+        case .purchasing: ""
         case .awaitingApproval: "Onay bekleniyor"
         }
     }

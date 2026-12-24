@@ -71,8 +71,9 @@ struct GameOverOverlayView: View {
         VStack(spacing: 8) {
             PrimaryButton(title: offer.title, fontSize: 20, action: onContinue)
                 .opacity(offer.isAvailable ? 1 : 0.5)
-                .overlay { if offer == .purchasing { ProgressView().tint(Color(\.ink, of: theme)) } }
                 .disabled(!offer.isAvailable)
+                .accessibilityLabel(offer == .purchasing ? "Ödeme sürüyor" : offer.title)
+                .overlay { if offer == .purchasing { ProgressView().tint(Color(\.ink, of: theme)) } }
 
             VStack(spacing: 2) {
                 if case .credit(let count) = offer { Text("\(count) hakkın var") }
@@ -82,6 +83,8 @@ struct GameOverOverlayView: View {
             .font(theme.font(12, .body))
             .foregroundStyle(Color(\.soft, of: theme))
             .multilineTextAlignment(.center)
+            // Oyuncu bu notu ödemeden önce okumalı; kesilmesin, alt satıra insin.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 6)
     }
