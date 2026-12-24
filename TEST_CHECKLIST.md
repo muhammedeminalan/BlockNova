@@ -31,12 +31,16 @@
 - [ ] Haptic toggle persists across app relaunch.
 - [ ] Closing Settings returns to previous screen cleanly.
 
-## Continue (Sandbox account, real device)
-- [ ] Buying clears three rows, deals new pieces and keeps the score.
+## Lives and continue (Sandbox account, real device)
+- [ ] Continuing costs 1, 2, then 4 lives in the same game; after the third there is no button. A new game starts at 1 again.
+- [ ] With enough lives no payment sheet opens; otherwise only the missing lives are charged.
+- [ ] Home: both packs add the right number of lives.
+- [ ] Deleting and reinstalling the app brings the lives back (iCloud on).
+- [ ] Continuing clears three rows, deals new pieces and keeps the score.
 - [ ] Cancelling returns to the same card with no error text.
-- [ ] Killing the app during payment: the credit and the finished game are both there after relaunch.
-- [ ] Ask to Buy: `Ana menü` keeps the game; approval while the app is closed gives the credit at next launch.
-- [ ] Refunding an unused credit removes it after relaunch.
+- [ ] Killing the app during payment: the lives and the finished game are both there after relaunch.
+- [ ] Ask to Buy: `Ana menü` keeps the game; approval while the app is closed gives the lives at next launch.
+- [ ] Refunding unused lives removes them after relaunch.
 - [ ] Airplane mode: the card works, with the button hidden or an error shown.
 - [ ] A continued score raises the record on Home but not on the Game Center leaderboard, also after relaunch.
 - [ ] Challenge and duel never show the button.

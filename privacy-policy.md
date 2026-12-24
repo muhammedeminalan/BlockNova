@@ -14,13 +14,13 @@ Nova Block uses Apple Game Center for leaderboards, challenges and live matches 
 
 ## In-App Purchases
 
-You can pay once to continue a finished game. Apple processes the payment; we never see your name, your Apple Account or your payment details. The app keeps Apple's transaction number and whether it was used on your device, so that a purchase is neither lost nor counted twice. This information is not sent to us.
+You can buy lives and use them to continue a finished game. Apple processes the payment; we never see your name, your Apple Account or your payment details. For each purchase the app keeps Apple's transaction number, how many lives it gave, how many you have used and whether it was refunded, so that a purchase is neither lost nor counted twice. This information is stored on your device and, if you are signed in to iCloud, in your own iCloud account. It is not sent to us.
 
 ## Local Storage and iCloud
 
-The app stores your high score, your unfinished game and your settings on your device.
+The app stores your high score, your lives, your unfinished game and your settings on your device.
 
-If you are signed in to iCloud, your high scores, including the best score of continued games, are also saved in your own iCloud account, so that they stay the same across your devices. Only the high scores are synced; your unfinished game and settings are not. Apple manages iCloud, and we cannot see this data. You can turn it off for Nova Block in your device's iCloud settings.
+If you are signed in to iCloud, your high scores, including the best score of continued games, and your lives are also saved in your own iCloud account, so that they stay the same across your devices. Only these are synced; your unfinished game and settings are not. Apple manages iCloud, and we cannot see this data. You can turn it off for Nova Block in your device's iCloud settings.
 
 ## Third-Party Services
 

@@ -34,15 +34,16 @@ Animasyon süresi oyunun durumunu etkileyemez.
 - Tahta az doluysa bazen onu tam boşaltacak parçalar aranır ve verilir.
 - Sıklıkları değiştirince ortalama oyun süresi hızla değişir; kısa oyun, eski rekorları ulaşılmaz yapar.
 
-## Devam et (uygulama içi satın alma)
+## Canlar ve devam etme (uygulama içi satın alma)
 
-Tek kişilik oyun bitince oyuncu ödeyip bir kez devam edebilir. Oyun mantığı StoreKit'i bilmez; StoreKit'e yalnızca `PurchaseService` dokunur.
+Tek kişilik oyun bitince oyuncu canla devam edebilir: aynı oyunda sırayla 1, 2 ve 4 can, en fazla üç kez (`ContinueRules`). Can ana ekrandan ya da oyun sonu kartından alınır. Oyun mantığı StoreKit'i bilmez; StoreKit'e yalnızca `PurchaseService` dokunur.
 
 - Biten oyunun kaydı, oyuncu *Tekrar oyna* ya da *Ana menü* diyene kadar saklanır (`GameSession.canContinue`).
-- Devam edince en dolu 3 satır puan vermeden boşalır, yeni parçalar gelir (`ContinueRules`).
-- Sıra değişmez: hak deftere yazılır (`ContinueCredits`) → işlem kapatılır (`finish()`) → hak kullanılır. Böylece uygulama hangi adımda kapanırsa kapansın hak ne kaybolur ne ikilenir.
+- Devam edince en dolu 3 satır puan vermeden boşalır, yeni parçalar gelir.
+- `LifeLedger` canları Apple işlem numarasıyla tutar, cihazda ve iCloud'da saklar. Birleştirirken büyük sayı kazanır; sayıları küçülten bir kod ekleme.
+- Sıra değişmez: can deftere yazılır → işlem kapatılır (`finish()`) → bedel oyun kaydına yazılır → canlar düşülür. Böylece uygulama hangi adımda kapanırsa kapansın can ne kaybolur ne ikilenir.
 - `HighScoreStore.ranked` Game Center'a gider, `best` ekranda görünür. Devam edilen oyunun skoru `ranked`'a asla yazılmaz.
-- Ödemeyi denemek için uygulamayı Xcode'dan çalıştır; şema yerel `BlockNova.storekit` mağazasını kullanır, para çekilmez. Bu mağazada satın alımlar silinirse işlem numaraları baştan başlar; o zaman uygulamayı da sil, yoksa eski numara "kullanılmış" sayılır.
+- Ödemeyi denemek için uygulamayı Xcode'dan çalıştır; şema yerel `BlockNova.storekit` mağazasını kullanır, para çekilmez.
 
 ## Arkadaşlarla oyun
 

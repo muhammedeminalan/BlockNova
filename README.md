@@ -95,7 +95,7 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 - iCloud + local fallback high score senkronu
 - Game Center liderlik tablosu entegrasyonu
 - Arkadaşlarla canlı 1v1 düello ve meydan okuma (iOS 26+), kendi sunucumuz olmadan
-- Biten oyuna bir kez devam etme (uygulama içi satın alma); devam edilen skor liderlik tablosuna girmez
+- Canla biten oyuna devam etme (uygulama içi satın alma, oyun başına en fazla 3 kez); devam edilen skor liderlik tablosuna girmez
 - Oyun state kalıcılığı (arka plan/kapanış sonrası devam)
 - Müzik, ses efekti ve titreşim ayarları
 
