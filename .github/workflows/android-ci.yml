@@ -3,10 +3,10 @@ name: Android CI
 on:
   pull_request:
     branches: [main]
-    paths: ["android/**", "BlockNova/Resources/Sounds/**", ".github/workflows/android-ci.yml"]
+    paths: ["android/**", "contracts/**", "BlockNova/Resources/Sounds/**", ".github/workflows/android-ci.yml"]
   push:
     branches: [main, "feature/**", "fix/**"]
-    paths: ["android/**", "BlockNova/Resources/Sounds/**", ".github/workflows/android-ci.yml"]
+    paths: ["android/**", "contracts/**", "BlockNova/Resources/Sounds/**", ".github/workflows/android-ci.yml"]
 
 permissions:
   contents: read
