@@ -19,11 +19,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.eminalan.blocknova.engine.Drawing
 import com.eminalan.blocknova.game.GameSaveStore
 import com.eminalan.blocknova.game.HighScoreStore
+import com.eminalan.blocknova.services.DuelSocket
 import com.eminalan.blocknova.services.Feedback
 import com.eminalan.blocknova.services.Haptic
 import com.eminalan.blocknova.services.PreferencesStore
 import com.eminalan.blocknova.services.SettingsManager
 import com.eminalan.blocknova.services.SoundPlayer
+import com.eminalan.blocknova.ui.duel.DuelFlow
+import com.eminalan.blocknova.ui.duel.DuelScreenModel
 import com.eminalan.blocknova.ui.game.GameScreen
 import com.eminalan.blocknova.ui.game.GameScreenModel
 import com.eminalan.blocknova.ui.home.HomeScreen
@@ -40,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
     /** null ise ana ekran açıktır. */
     private var game by mutableStateOf<GameScreenModel?>(null)
+    private var duel by mutableStateOf<DuelScreenModel?>(null)
     private var isSettingsOpen by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,10 +64,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         sounds.setActive(true)
+        duel?.setVisible(true)
     }
 
     override fun onStop() {
         sounds.setActive(false)
+        duel?.setVisible(false)
         super.onStop()
     }
 
@@ -71,7 +77,10 @@ class MainActivity : ComponentActivity() {
     private fun Root() {
         val theme = LocalTheme.current
         val game = game
-        LaunchedEffect(theme, game == null || isSettingsOpen) { showSystemBars(game == null || isSettingsOpen, theme) }
+        val duel = duel
+        // Düelloda daha oda ekranında gizlenir: Android'in ilk tam ekran uyarısı maçın üstünü örtmesin.
+        val showsBars = isSettingsOpen || (game == null && duel == null)
+        LaunchedEffect(theme, showsBars) { showSystemBars(showsBars, theme) }
 
         when {
             isSettingsOpen -> SettingsScreen(
@@ -99,6 +108,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onOpenSettings = ::openSettings,
             )
+            duel != null -> DuelFlow(duel, onTap = { feedback.tap() }, onExit = { this.duel = null })
             else -> HomeScreen(
                 highScores.best,
                 onPlay = {
@@ -106,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     this.game = GameScreenModel(saves, highScores, theme, feedback)
                 },
                 onOpenSettings = ::openSettings,
+                onDuel = if (BuildConfig.DUEL_URL.isEmpty()) null else ({ openDuel(theme) }),
             )
         }
         // Oyun her hamlede kaydedilir; geri tuşu hiçbir şey kaybettirmez.
@@ -125,6 +136,11 @@ class MainActivity : ComponentActivity() {
     private fun showHome() {
         isSettingsOpen = false
         game = null
+    }
+
+    private fun openDuel(theme: Theme) {
+        feedback.tap()
+        duel = DuelScreenModel(settings, DuelSocket(BuildConfig.DUEL_URL), theme, feedback)
     }
 
     private fun openSettings() {

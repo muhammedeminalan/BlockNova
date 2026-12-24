@@ -15,8 +15,18 @@ android {
         versionName = "1.0.0-beta2"
     }
 
+    buildFeatures.buildConfig = true
+
     buildTypes {
+        debug {
+            // 10.0.2.2, emülatörden bilgisayarın kendisidir. Gerçek telefonda bilgisayarın adresi verilir:
+            // ./gradlew :app:installDebug -PduelUrl=ws://192.168.1.20:8080/v1/duel
+            val url = providers.gradleProperty("duelUrl").getOrElse("ws://10.0.2.2:8080/v1/duel")
+            buildConfigField("String", "DUEL_URL", "\"$url\"")
+        }
         release {
+            // Sunucu yayına girene kadar boştur; boşken düello düğmesi görünmez.
+            buildConfigField("String", "DUEL_URL", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -39,5 +49,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
+    implementation(libs.okhttp)
     testImplementation(kotlin("test-junit"))
 }

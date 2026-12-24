@@ -51,6 +51,7 @@ fun ThemedText(
     modifier: Modifier = Modifier,
     weight: Theme.TextWeight = Theme.TextWeight.DISPLAY,
     align: TextAlign = TextAlign.Center,
+    maxLines: Int = 1,
 ) {
     val theme = LocalTheme.current
     val family = remember(theme, weight) { FontFamily(theme.typeface(weight)) }
@@ -66,8 +67,8 @@ fun ThemedText(
             fontFeatureSettings = "tnum",
             textGeometricTransform = TextGeometricTransform(scaleX = theme.textStretch),
         ),
-        maxLines = 1,
-        softWrap = false,
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
     )
 }
 

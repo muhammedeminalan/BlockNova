@@ -96,7 +96,7 @@ fun GameScreen(model: GameScreenModel, onReplay: () -> Unit, onHome: () -> Unit,
     }
 }
 
-private fun Modifier.dragsPieces(scene: GameScene) = pointerInput(scene) {
+internal fun Modifier.dragsPieces(scene: GameScene) = pointerInput(scene) {
     awaitEachGesture {
         val down = awaitFirstDown()
         if (!scene.touchDown(down.position.x / density, down.position.y / density)) return@awaitEachGesture

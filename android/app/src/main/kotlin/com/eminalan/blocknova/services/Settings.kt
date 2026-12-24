@@ -35,6 +35,11 @@ class SettingsManager(private val store: KeyValueStore) {
         get() = haptic.value
         set(value) = write(HAPTIC, value).also { haptic.value = value }
 
+    /** Düelloda rakibin gördüğü ad. Boş olabilir. */
+    var playerName: String
+        get() = store.read(PLAYER_NAME).orEmpty()
+        set(value) = store.write(PLAYER_NAME, value)
+
     /** Hiç seçilmediyse açıktır. */
     private fun read(key: String) = store.read(key) != "false"
     private fun write(key: String, value: Boolean) = store.write(key, value.toString())
@@ -43,6 +48,7 @@ class SettingsManager(private val store: KeyValueStore) {
         const val THEME = "theme"
         const val SOUND = "is_sound_enabled"
         const val MUSIC = "is_music_enabled"
+        const val PLAYER_NAME = "player_name"
         const val HAPTIC = "is_haptic_enabled"
     }
 }
