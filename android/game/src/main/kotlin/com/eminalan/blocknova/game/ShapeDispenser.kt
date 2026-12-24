@@ -14,16 +14,16 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-class ShapeDispenser(private val random: Random = Random.Default) {
+class ShapeDispenser(private val random: Random = Random.Default) : PieceSource {
     private var recent = emptyList<BlockShapeType>()
     private var dealCount = 0
 
-    fun reset() {
+    override fun reset() {
         recent = emptyList()
         dealCount = 0
     }
 
-    fun nextSet(board: GameBoard, streak: Int): List<BlockShapeType> {
+    override fun nextSet(board: GameBoard, streak: Int): List<BlockShapeType> {
         val mask = BoardMask.of(board)
         val set = finisher(mask) ?: bestCandidate(mask, streak) ?: fallback(mask)
         dealCount += 1
