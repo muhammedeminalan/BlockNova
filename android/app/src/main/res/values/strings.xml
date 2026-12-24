@@ -31,7 +31,7 @@
     <string name="creating_room">Oda kuruluyor</string>
     <string name="joining_room">Odaya giriliyor</string>
     <string name="waiting_for_owner">Odadasın. %1$s oyuna dönünce maç başlayacak.</string>
-    <string name="connecting">Sunucuya bağlanılıyor…</string>
+    <string name="connecting">Sunucuya bağlanılıyor…\nİlk bağlantı bir dakika sürebilir.</string>
     <string name="cancel">Vazgeç</string>
     <string name="error_room_not_found">Bu kodla oda yok. Kodu kontrol et.</string>
     <string name="error_room_full">Oda dolu. Arkadaşından yeni kod iste.</string>

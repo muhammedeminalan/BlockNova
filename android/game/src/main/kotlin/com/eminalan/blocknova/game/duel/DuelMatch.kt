@@ -87,6 +87,8 @@ class DuelMatch(
     private var token: String? = null
     private var failedAttempts = 0
     private var retryAt: Long? = null
+    private var hasGreeted = false
+    private var giveUpAt = 0L
 
     /** Ekranda değilken gelen "orada mısın?" sorusu; oyuncu dönünce cevaplanır. */
     private var hasUnansweredCheck = false
@@ -103,7 +105,10 @@ class DuelMatch(
     /** Yeniden bağlandık, sunucunun hangi hamlede kaldığını bekliyoruz. */
     private var isResuming = false
 
-    fun start() = connect()
+    fun start() {
+        giveUpAt = now() + WAKE_LIMIT
+        connect()
+    }
 
     // Bağlantı
 
@@ -129,6 +134,7 @@ class DuelMatch(
 
     private fun greet() {
         isConnected = true
+        hasGreeted = true
         isResuming = token != null && round > 0
         val token = token
         send(
@@ -148,6 +154,8 @@ class DuelMatch(
         failedAttempts += 1
         when {
             phase is Phase.Failed -> Unit
+            // Selam gittiyse oda kurulmuş olabilir; yeniden denemek ikinci bir oda açar.
+            !hasGreeted && now() < giveUpAt -> retryAt = now() + RETRY_DELAY
             token == null || failedAttempts > MAX_ATTEMPTS -> giveUp(UNREACHABLE)
             else -> retryAt = now() + RETRY_DELAY
         }
@@ -338,6 +346,9 @@ class DuelMatch(
         private const val UPGRADE_REQUIRED = "upgrade_required"
 
         private const val RETRY_DELAY = 1000L
+
+        /** Boşta kalan ücretsiz sunucu uyur ve yaklaşık bir dakikada uyanır. */
+        private const val WAKE_LIMIT = 90_000L
 
         /** Saniyede bir deneme. Sunucu kopanı 10 saniye bekler, sonucu da 60 saniye saklar; ondan sonra dönecek oda kalmaz. */
         private const val MAX_ATTEMPTS = 75

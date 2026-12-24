@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Düello şimdilik yalnızca deneme sürümünde vardır. Yayın sürümü internete hiç çıkmaz.
-     usesCleartextTraffic: bilgisayardaki sunucuya şifresiz (ws://) bağlanabilmek için. -->
+<!-- Yalnızca deneme sürümü: bilgisayardaki sunucuya şifresiz (ws://) bağlanabilmek için. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <uses-permission android:name="android.permission.INTERNET" />
 
     <application android:usesCleartextTraffic="true" />
 </manifest>

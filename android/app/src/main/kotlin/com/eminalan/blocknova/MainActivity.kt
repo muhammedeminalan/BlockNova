@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
                     this.game = GameScreenModel(saves, highScores, theme, feedback)
                 },
                 onOpenSettings = ::openSettings,
-                onDuel = if (BuildConfig.DUEL_URL.isEmpty()) null else ({ openDuel(theme) }),
+                onDuel = { openDuel(theme) },
             )
         }
         // Oyun her hamlede kaydedilir; geri tuşu hiçbir şey kaybettirmez.
