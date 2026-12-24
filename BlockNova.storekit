@@ -5,12 +5,12 @@
   ],
   "products" : [
     {
-      "displayPrice" : "0.99",
+      "displayPrice" : "19.99",
       "familyShareable" : false,
       "internalID" : "6F0E21B4",
       "localizations" : [
         {
-          "description" : "Biten oyuna bir kez devam et",
+          "description" : "3 satırı boşaltır, oyuna bir kez devam et",
           "displayName" : "Devam et",
           "locale" : "tr"
         }

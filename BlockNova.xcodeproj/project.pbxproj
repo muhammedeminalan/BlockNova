@@ -18,8 +18,8 @@
 
 /* Begin PBXFileReference section */
 		B10C00000000000000000001 /* BlockNovaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BlockNovaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		EEC906062F634E3600EC79B9 /* BlockNova.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BlockNova.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10C000000000000000000FF /* BlockNova.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = BlockNova.storekit; sourceTree = "<group>"; };
+		EEC906062F634E3600EC79B9 /* BlockNova.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BlockNova.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
