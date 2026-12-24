@@ -95,6 +95,8 @@ Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i 
 - `GameSaveStore`, 1.0.4 ve öncesinin renk kodlu kayıtlarını da okur.
 - Düello parça sırası, mesajları ya da puan kuralları değişirse `DuelRules.version` artırılmalı; yoksa eski ve yeni sürüm uyumsuz oynar.
 - Devam edilen skor `BlockBlast_HighScore` anahtarına yazılmaz: başka cihazdaki eski sürüm bu anahtarı Game Center'a gönderir.
+- Düello kuralları üç dilde yazılıdır: Swift, Kotlin (`android/game`) ve Go (ayrı repo, `blocknova-server`). `contracts/duel/v1` üçünü aynı tutar.
+  Yayınlanmış örnekler değişmez; kural bilerek değişirse `DuelRules.version` artar ve `v2` klasörü açılır.
 - `ContinueCredits` kullanılmış işlem numaralarını silmez; silinirse Apple'ın yeniden gönderdiği işlem ikinci hak doğurur.
 - Game Center kimlikleri değiştirilemez; kodda ve betikte aynı olmalıdır.
 - Ses çalma ana iş parçacığında yapılmaz. Telefonda ilk ses 43 ms bekletiyor, bu da sürüklemeyi takıyordu.
