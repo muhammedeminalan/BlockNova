@@ -12,6 +12,7 @@ final class AppRouter {
     private(set) var screen = Screen.loading
     var isSettingsPresented = false
     var isFriendsPresented = false
+    var isLivesStorePresented = false
     /// Yükleme sürerken gelen istek; ekran açılınca oynatılır.
     @ObservationIgnored private var hasPendingChallenge = false
 
@@ -76,5 +77,6 @@ final class AppRouter {
         }
         isSettingsPresented = false
         isFriendsPresented = false
+        isLivesStorePresented = false
     }
 }

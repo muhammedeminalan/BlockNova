@@ -9,13 +9,16 @@ struct ContinueFlowTests {
         func submit(_ score: Int, mode: GameMode) { sent.append(score) }
     }
 
-    private final class FakeStore: ContinuePurchasing {
-        var price: String? = "₺39,99"
+    private final class FakeStore: LifePurchasing {
+        var isOpen = true
+        private(set) var bought: [Int] = []
         var result = PurchaseResult.bought
         var onBuy: () -> Void = {}
         func listen() async {}
-        func loadProduct() async {}
-        func buy() async -> PurchaseResult {
+        func loadProducts() async {}
+        func price(of pack: LifePack, quantity: Int) -> String? { isOpen ? "₺\(quantity * 20)" : nil }
+        func buy(_ pack: LifePack, quantity: Int) async -> PurchaseResult {
+            bought.append(pack.lives * quantity)
             onBuy()
             return result
         }
@@ -24,15 +27,20 @@ struct ContinueFlowTests {
     private let defaults = UserDefaults.isolated()
     private let spy = ScoreSpy()
     private let store = FakeStore()
-    private let credits: ContinueCredits
+    private let lives: LifeLedger
 
     init() {
-        credits = ContinueCredits(defaults: defaults)
-        store.onBuy = { [credits] in credits.grant("1") }
-        GameSaveStore(defaults: defaults).save(SavedGame(
+        lives = LifeLedger(defaults: defaults, cloud: nil)
+        store.onBuy = { [lives] in lives.grant("1", lives: 1) }
+        saveFinishedGame()
+    }
+
+    private func saveFinishedGame(continueCount: Int = 0) {
+        saves.save(SavedGame(
             score: 640,
             board: GameBoard((0..<8).map { row in String((0..<8).map { ($0 + row).isMultiple(of: 2) ? "X" : "." }) }),
-            tray: [.square2x2, nil, nil]
+            tray: [.square2x2, nil, nil],
+            continueCount: continueCount
         ))
     }
 
@@ -41,7 +49,7 @@ struct ContinueFlowTests {
     private func makeServices() -> AppServices {
         AppServices(
             saves: saves, highScores: HighScoreStore(defaults: defaults, cloud: nil),
-            scores: spy, credits: credits, purchases: store
+            scores: spy, lives: lives, purchases: store
         )
     }
 
@@ -59,14 +67,14 @@ struct ContinueFlowTests {
 
     @Test func buyingContinuesTheGame() async {
         let model = makeFinishedGame()
-        #expect(model.continueOffer == .buy(price: "₺39,99"))
+        #expect(model.continueOffer == .buy(price: "₺20", cost: 1, owned: 0))
         #expect(spy.sent == [640])
 
         await model.continueGame()
         #expect(model.gameOver == nil)
         #expect(!model.session.isGameOver)
-        #expect(credits.available == 0)
-        #expect(saves.load()?.continuedWith == "1")
+        #expect(lives.available == 0)
+        #expect(saves.load()?.continueCount == 1)
     }
 
     @Test func continuedScoreIsNeverSubmitted() async {
@@ -74,7 +82,6 @@ struct ContinueFlowTests {
         await model.continueGame()
         model.scene.onGameOver?()
         #expect(spy.sent == [640])
-        #expect(model.continueOffer == nil)
 
         // Uygulama kapanıp açılsa da.
         makeFinishedGame().scene.onGameOver?()
@@ -87,7 +94,7 @@ struct ContinueFlowTests {
         await model.continueGame()
         #expect(model.gameOver != nil)
         #expect(!model.didPurchaseFail)
-        #expect(model.continueOffer == .buy(price: "₺39,99"))
+        #expect(model.continueOffer == .buy(price: "₺20", cost: 1, owned: 0))
         #expect(saves.load()?.score == 640)
     }
 
@@ -108,10 +115,10 @@ struct ContinueFlowTests {
         model.giveUp()
         #expect(saves.load()?.score == 640)
 
-        // Onay gelince oyun kendiliğinden başlamaz, hak kartta görünür.
-        credits.grant("1")
+        // Onay gelince oyun kendiliğinden başlamaz, canlar kartta görünür.
+        lives.grant("1", lives: 1)
         #expect(model.gameOver != nil)
-        #expect(model.continueOffer == .credit(count: 1))
+        #expect(model.continueOffer == .useLives(cost: 1, owned: 1))
     }
 
     @Test func givingUpDeletesTheGame() {
@@ -119,46 +126,66 @@ struct ContinueFlowTests {
         #expect(saves.load() == nil)
     }
 
-    @Test func creditIsUsedBeforeBuying() async {
-        credits.grant("0")
-        store.onBuy = { Issue.record("Hak varken satın alındı") }
+    @Test func livesAreUsedBeforeBuying() async {
+        lives.grant("0", lives: 1)
+        store.onBuy = { Issue.record("Can varken satın alındı") }
         let model = makeFinishedGame()
-        #expect(model.continueOffer == .credit(count: 1))
+        #expect(model.continueOffer == .useLives(cost: 1, owned: 1))
         await model.continueGame()
         #expect(!model.session.isGameOver)
-        #expect(credits.available == 0)
+        #expect(lives.available == 0)
     }
 
     /// Ödeme sürerken düello daveti kabul edildi.
-    @Test func leavingDuringThePurchaseKeepsTheCredit() async {
+    @Test func leavingDuringThePurchaseKeepsTheLives() async {
         let model = makeFinishedGame()
-        store.onBuy = { [credits] in
-            credits.grant("1")
+        store.onBuy = { [lives] in
+            lives.grant("1", lives: 1)
             #expect(model.continueOffer == .purchasing)
             model.leave()
         }
         await model.continueGame()
-        #expect(credits.available == 1)
-        #expect(saves.load()?.continuedWith == nil)
-        #expect(makeFinishedGame().continueOffer == .credit(count: 1))
+        #expect(lives.available == 1)
+        #expect(saves.load()?.continueCount == 0)
+        #expect(makeFinishedGame().continueOffer == .useLives(cost: 1, owned: 1))
     }
 
-    /// Oyun kaydedildi ama hak işaretlenmeden uygulama kapandı.
-    @Test func aCreditIsNeverUsedTwice() {
-        credits.grant("1")
-        #expect(GameSession(saves: saves, highScores: nil, allowsContinue: true).continueGame(with: "1"))
-        #expect(credits.available == 1)
+    /// Oyun kaydedildi ama canlar düşülmeden uygulama kapandı.
+    @Test func livesAreNeverUsedTwice() {
+        lives.grant("1", lives: 1)
+        #expect(GameSession(saves: saves, highScores: nil, allowsContinue: true).continueGame(paying: ["1": 1]))
+        #expect(lives.available == 1)
         _ = GameScreenModel(services: makeServices(), theme: .nova)
-        #expect(credits.available == 0)
+        #expect(lives.available == 0)
+    }
+
+    /// Üçüncü devam 4 can ister, oyuncunun 1 canı var.
+    @Test func onlyTheMissingLivesAreBought() async {
+        saveFinishedGame(continueCount: 2)
+        lives.grant("0", lives: 1)
+        store.onBuy = { [lives] in lives.grant("1", lives: 3) }
+        let model = makeFinishedGame()
+        #expect(model.continueOffer == .buy(price: "₺60", cost: 4, owned: 1))
+        await model.continueGame()
+        #expect(store.bought == [3])
+        #expect(!model.session.isGameOver)
+        #expect(lives.available == 0)
+    }
+
+    @Test func thereIsNoFourthContinue() {
+        saveFinishedGame(continueCount: 3)
+        lives.grant("0", lives: 9)
+        #expect(makeFinishedGame().continueOffer == nil)
+        #expect(lives.available == 9)
     }
 
     @Test func noButtonWithoutAProduct() {
-        store.price = nil
+        store.isOpen = false
         #expect(makeFinishedGame().continueOffer == nil)
     }
 
     @Test func challengesCannotBeContinued() {
-        credits.grant("1")
+        lives.grant("1", lives: 1)
         #expect(makeFinishedGame(mode: .challenge).continueOffer == nil)
         #expect(saves.load()?.score == 640)
     }

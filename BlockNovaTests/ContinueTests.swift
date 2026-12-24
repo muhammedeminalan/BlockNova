@@ -82,7 +82,7 @@ struct ContinueSessionTests {
         let session = makeSession(stuck, allowsContinue: false)
         #expect(session.isGameOver)
         #expect(!session.canContinue)
-        #expect(!session.continueGame(with: "1"))
+        #expect(!session.continueGame(paying: ["1": 1]))
         #expect(saves.load() == nil)
     }
 
@@ -94,7 +94,7 @@ struct ContinueSessionTests {
 
     @Test func continuingOpensTheBoardAndKeepsTheScore() {
         let session = makeSession(stuck)
-        #expect(session.continueGame(with: "1"))
+        #expect(session.continueGame(paying: ["1": 1]))
         #expect(!session.isGameOver)
         #expect((5...7).allSatisfy { session.board.filledCount(inRow: $0) == 0 })
         #expect(session.board.filledCount(inRow: 0) == 4)
@@ -103,32 +103,33 @@ struct ContinueSessionTests {
         #expect(session.streakMovesLeft == GameSession.streakGraceMoves)
         #expect(session.tray.compactMap { $0 }.count == 3)
         #expect(session.tray.contains { type in type.map { session.board.hasRoom(for: $0.shape) } ?? false })
-        #expect(saves.load()?.continuedWith == "1")
+        #expect(saves.load()?.continueCount == 1)
+        #expect(saves.load()?.lastPayment == ["1": 1])
     }
 
-    @Test func aGameContinuesOnlyOnce() {
-        let session = makeSession(stuck)
-        #expect(session.continueGame(with: "1"))
-        #expect(!session.continueGame(with: "2"))
-
-        var again = stuck
-        again.continuedWith = "1"
-        let reopened = makeSession(again)
-        #expect(reopened.isGameOver)
-        #expect(!reopened.canContinue)
-        #expect(saves.load() == nil)
+    @Test(arguments: [(0, 1), (1, 2), (2, 4), (3, nil)] as [(Int, Int?)])
+    func eachContinueCostsTwiceAsMuch(count: Int, cost: Int?) {
+        var saved = stuck
+        saved.continueCount = count
+        let session = makeSession(saved)
+        #expect(session.isGameOver)
+        #expect(session.continueCost == cost)
+        #expect(session.continueGame(paying: ["1": 1]) == (cost != nil))
+        // Hak kalmadıysa biten oyun silinir.
+        #expect((saves.load() == nil) == (cost == nil))
     }
 
     @Test func newGameCanBeContinuedAgain() {
         let session = makeSession(stuck)
-        #expect(session.continueGame(with: "1"))
+        #expect(session.continueGame(paying: ["1": 1]))
         session.restart()
         #expect(!session.isContinued)
+        #expect(saves.load() == nil)
     }
 
     @Test func pointsAfterContinuingAreNotRanked() throws {
         let session = makeSession(stuck)
-        #expect(session.continueGame(with: "1"))
+        #expect(session.continueGame(paying: ["1": 1]))
         let slot = try #require(session.tray.firstIndex { type in type.map { session.board.hasRoom(for: $0.shape) } ?? false })
         let shape = try #require(session.tray[slot]).shape
         let origin = try #require(GameBoard.allPoints.first { session.board.canPlace(shape, at: $0) })
@@ -141,12 +142,14 @@ struct ContinueSessionTests {
         #expect(scores.ranked == 640)
     }
 
-    /// 1.1.0 kaydında bu alan yoktur.
+    /// 1.1.0 kaydında devam alanları yoktur.
     @Test func readsSaveFromVersion110() throws {
         saves.save(SavedGame(score: 70, board: GameBoard(["XX"]), tray: [.single, nil, nil]))
         let data = try #require(defaults.data(forKey: GameSaveStore.key))
-        #expect(!String(decoding: data, as: UTF8.self).contains("continuedWith"))
-        #expect(saves.load()?.continuedWith == nil)
+        var fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(fields.removeValue(forKey: "continueCount") != nil)
+        defaults.set(try JSONSerialization.data(withJSONObject: fields), forKey: GameSaveStore.key)
+        #expect(saves.load()?.continueCount == 0)
         #expect(saves.load()?.score == 70)
     }
 }

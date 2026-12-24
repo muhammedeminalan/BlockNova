@@ -10,13 +10,28 @@
       "internalID" : "6F0E21B4",
       "localizations" : [
         {
-          "description" : "3 satırı boşaltır, oyuna bir kez devam et",
-          "displayName" : "Devam et",
+          "description" : "Biten oyuna devam etmek için 1 can",
+          "displayName" : "1 can",
           "locale" : "tr"
         }
       ],
       "productID" : "com.novablock.continue",
       "referenceName" : "Devam et",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "79.99",
+      "familyShareable" : false,
+      "internalID" : "6F0E21B5",
+      "localizations" : [
+        {
+          "description" : "Biten oyunlara devam etmek için 5 can",
+          "displayName" : "5 can",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.novablock.lives5",
+      "referenceName" : "5 can",
       "type" : "Consumable"
     }
   ],

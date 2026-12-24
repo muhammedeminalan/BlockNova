@@ -115,8 +115,8 @@ final class GameScene: SKScene {
     }
 
     /// Devam edilemiyorsa false döner.
-    func continueGame(with creditID: String) -> Bool {
-        guard session.continueGame(with: creditID) else { return false }
+    func continueGame(paying payment: LifePayment) -> Bool {
+        guard session.continueGame(paying: payment) else { return false }
         rebuild()
         HapticManager.notification(.success)
         sounds.play(.clear)

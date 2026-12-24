@@ -4,43 +4,83 @@ import StoreKitTest
 import Testing
 @testable import BlockNova
 
-struct ContinueCreditsTests {
+struct LifeLedgerTests {
     let defaults = UserDefaults.isolated()
 
+    private func makeLedger(_ defaults: UserDefaults = .isolated()) -> LifeLedger {
+        LifeLedger(defaults: defaults, cloud: nil)
+    }
+
+    private func pay(_ cost: Int, from ledger: LifeLedger) throws {
+        ledger.settle(try #require(ledger.payment(for: cost)))
+    }
+
     /// Apple aynı işlemi birden çok kez gönderebilir.
-    @Test func aTransactionGivesOneCredit() {
-        let credits = ContinueCredits(defaults: defaults)
-        credits.grant("7")
-        credits.grant("7")
-        #expect(credits.available == 1)
+    @Test func aTransactionIsCountedOnce() throws {
+        let ledger = makeLedger(defaults)
+        ledger.grant("7", lives: 5)
+        ledger.grant("7", lives: 5)
+        #expect(ledger.available == 5)
 
-        credits.markUsed("7")
-        credits.grant("7")
-        #expect(credits.available == 0)
-        #expect(credits.next == nil)
-
-        let reopened = ContinueCredits(defaults: defaults)
-        reopened.grant("7")
-        #expect(reopened.available == 0)
+        try pay(2, from: ledger)
+        ledger.grant("7", lives: 5)
+        #expect(ledger.available == 3)
+        #expect(makeLedger(defaults).available == 3)
     }
 
-    @Test func unusedCreditSurvivesRelaunch() {
-        ContinueCredits(defaults: defaults).grant("7")
-        #expect(ContinueCredits(defaults: defaults).next == "7")
+    @Test func aPaymentCanUseSeveralPurchases() throws {
+        let ledger = makeLedger()
+        ledger.grant("1", lives: 1)
+        ledger.grant("2", lives: 5)
+        #expect(ledger.payment(for: 7) == nil)
+
+        let payment = try #require(ledger.payment(for: 4))
+        #expect(ledger.available == 6)
+        ledger.settle(payment)
+        ledger.settle(payment)
+        #expect(ledger.available == 2)
     }
 
-    @Test func refundRemovesOnlyUnusedCredits() {
-        let credits = ContinueCredits(defaults: defaults)
-        credits.grant("1")
-        credits.revoke("1")
-        credits.grant("1")
-        #expect(credits.available == 0)
+    @Test func refundTakesOnlyUnusedLives() throws {
+        let ledger = makeLedger()
+        ledger.grant("1", lives: 5)
+        try pay(2, from: ledger)
+        ledger.revoke("1")
+        ledger.grant("1", lives: 5)
+        #expect(ledger.available == 0)
 
-        credits.grant("2")
-        credits.markUsed("2")
-        credits.revoke("2")
-        credits.grant("2")
-        #expect(credits.available == 0)
+        // Yeni alınan can eski iadeye gitmez.
+        ledger.grant("2", lives: 1)
+        #expect(ledger.available == 1)
+    }
+
+    @Test func twoDevicesAgreeInAnyOrder() throws {
+        let phoneDefaults = UserDefaults.isolated(), padDefaults = UserDefaults.isolated()
+        let phone = makeLedger(phoneDefaults), pad = makeLedger(padDefaults)
+        phone.grant("1", lives: 5)
+        try pay(2, from: phone)
+        pad.grant("1", lives: 5)
+        pad.grant("2", lives: 1)
+        try pay(1, from: pad)
+
+        let fromPhone = try #require(phoneDefaults.data(forKey: LifeLedger.key))
+        let fromPad = try #require(padDefaults.data(forKey: LifeLedger.key))
+        phone.merge(fromPad)
+        pad.merge(fromPhone)
+        #expect(phone.available == 4)
+        #expect(pad.available == 4)
+
+        // Silinip yeniden kurulan uygulama.
+        let reinstalled = makeLedger()
+        reinstalled.merge(try #require(padDefaults.data(forKey: LifeLedger.key)))
+        #expect(reinstalled.available == 4)
+    }
+
+    @Test func unreadableDataChangesNothing() {
+        let ledger = makeLedger()
+        ledger.grant("1", lives: 1)
+        ledger.merge(Data("bozuk".utf8))
+        #expect(ledger.available == 1)
     }
 }
 
@@ -59,7 +99,7 @@ nonisolated private let firstInstall: Comment = "Test mağazası ilk kurulumda h
 /// Bu mağaza kapatılmış işlemin iadesini bildirmez; iade Sandbox hesabıyla denenir.
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct PurchaseServiceTests {
-    private let credits = ContinueCredits(defaults: .isolated())
+    private let lives = LifeLedger(defaults: .isolated(), cloud: nil)
     private let store: SKTestSession
 
     init() throws {
@@ -72,9 +112,10 @@ struct PurchaseServiceTests {
     }
 
     private func makeService() async throws -> PurchaseService {
-        let service = PurchaseService(credits: credits)
-        await service.loadProduct()
-        _ = try #require(service.price)
+        let service = PurchaseService(lives: lives)
+        await service.loadProducts()
+        _ = try #require(service.price(of: .single, quantity: 1))
+        _ = try #require(service.price(of: .five, quantity: 1))
         return service
     }
 
@@ -87,19 +128,29 @@ struct PurchaseServiceTests {
         #expect(store.allTransactions().isEmpty)
     }
 
-    @Test(.enabled(if: isStoreReady, firstInstall)) func buyingGivesACreditAndFinishesTheTransaction() async throws {
+    @Test(.enabled(if: isStoreReady, firstInstall)) func buyingGivesALifeAndFinishesTheTransaction() async throws {
         let service = try await makeService()
-        #expect(await service.buy() == .bought)
-        #expect(credits.available == 1)
+        #expect(await service.buy(.single, quantity: 1) == .bought)
+        #expect(lives.available == 1)
         #expect(store.allTransactions().count == 1)
         for await _ in Transaction.unfinished { Issue.record("İşlem kapatılmadı") }
+    }
+
+    @Test(.enabled(if: isStoreReady, firstInstall)) func quantityAndPackGiveTheRightNumberOfLives() async throws {
+        let service = try await makeService()
+        #expect(service.price(of: .single, quantity: 4)?.contains("79,96") == true)
+        #expect(await service.buy(.single, quantity: 4) == .bought)
+        #expect(lives.available == 4)
+        #expect(await service.buy(.five, quantity: 1) == .bought)
+        #expect(lives.available == 9)
+        #expect(store.allTransactions().count == 2)
     }
 
     @Test(.enabled(if: isStoreReady, firstInstall)) func failedPurchaseGivesNothing() async throws {
         let service = try await makeService()
         try await store.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
-        #expect(await service.buy() == .failed)
-        #expect(credits.available == 0)
+        #expect(await service.buy(.single, quantity: 1) == .failed)
+        #expect(lives.available == 0)
     }
 
     @Test(.enabled(if: isStoreReady, firstInstall)) func parentApprovalArrivesLater() async throws {
@@ -107,20 +158,20 @@ struct PurchaseServiceTests {
         let service = try await makeService()
         let listener = Task { await service.listen() }
         defer { listener.cancel() }
-        #expect(await service.buy() == .pending)
-        #expect(credits.available == 0)
+        #expect(await service.buy(.single, quantity: 1) == .pending)
+        #expect(lives.available == 0)
 
         let waiting = try #require(store.allTransactions().first)
         try store.approveAskToBuyTransaction(identifier: waiting.identifier)
-        try await waitUntil { credits.available == 1 }
+        try await waitUntil { lives.available == 1 }
     }
 
     /// Uygulama, ödemeden sonra hak yazılmadan kapandı.
     @Test(.enabled(if: isStoreReady, firstInstall)) func unfinishedPurchaseIsDeliveredAtLaunch() async throws {
-        _ = try await store.buyProduct(identifier: PurchaseService.productID)
-        let service = PurchaseService(credits: credits)
+        _ = try await store.buyProduct(identifier: LifePack.single.rawValue)
+        let service = PurchaseService(lives: lives)
         let listener = Task { await service.listen() }
         defer { listener.cancel() }
-        try await waitUntil { credits.available == 1 }
+        try await waitUntil { lives.available == 1 }
     }
 }

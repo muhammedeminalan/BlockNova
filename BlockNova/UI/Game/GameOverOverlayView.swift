@@ -76,7 +76,7 @@ struct GameOverOverlayView: View {
                 .overlay { if offer == .purchasing { ProgressView().tint(Color(\.ink, of: theme)) } }
 
             VStack(spacing: 2) {
-                if case .credit(let count) = offer { Text("\(count) hakkın var") }
+                if let detail = offer.detail { Text(detail) }
                 if didPurchaseFail { Text("Satın alma tamamlanamadı") }
                 Text("Devam edilen oyun liderlik tablosuna girmez.")
             }
@@ -128,7 +128,7 @@ struct GameOverOverlayView: View {
 #Preview("Devam et") {
     GameOverOverlayView(
         presentation: GameOverPresentation(score: 1240, highScore: 1980, isNewRecord: false),
-        continueOffer: .buy(price: "₺39,99"), onReplay: {}, onHome: {}
+        continueOffer: .buy(price: "₺39,98", cost: 2, owned: 0), onReplay: {}, onHome: {}
     )
 }
 

@@ -14,8 +14,8 @@ final class GameScreenModel {
 
     @ObservationIgnored let scene: GameScene
     @ObservationIgnored private let scores: any ScoreSubmitting
-    @ObservationIgnored private let credits: ContinueCredits
-    @ObservationIgnored private let purchases: any ContinuePurchasing
+    @ObservationIgnored private let lives: LifeLedger
+    @ObservationIgnored private let purchases: any LifePurchasing
     @ObservationIgnored private var didSubmit = false
     @ObservationIgnored private var hasLeft = false
 
@@ -28,10 +28,10 @@ final class GameScreenModel {
         )
         scene = GameScene(session: session, theme: theme)
         scores = services.scores
-        credits = services.credits
+        lives = services.lives
         purchases = services.purchases
-        // Uygulama, oyun kaydedilip hak işaretlenmeden kapandıysa hak ikinci kez kullanılamasın.
-        if let used = session.continuedWith { credits.markUsed(used) }
+        // Uygulama, oyun kaydedilip canlar düşülmeden kapandıysa aynı canlar ikinci kez kullanılamasın.
+        if let payment = session.lastPayment { lives.settle(payment) }
         scene.onFirstFrame = { [weak self] in self?.isSceneReady = true }
         scene.onGameOver = { [weak self] in self?.finish() }
     }
@@ -58,7 +58,7 @@ final class GameScreenModel {
         )
         // Parayla uzatılan skor sıralamaya girmez.
         if !session.isContinued { submitOnce() }
-        if session.canContinue { Task { await purchases.loadProduct() } }
+        if session.canContinue { Task { await purchases.loadProducts() } }
     }
 
     /// Bir deneme en fazla bir kez gönderilir.
@@ -72,28 +72,30 @@ final class GameScreenModel {
 
     /// nil ise kartta düğme yoktur.
     var continueOffer: ContinueOffer? {
-        guard gameOver != nil, session.canContinue else { return nil }
+        guard gameOver != nil, let cost = session.continueCost else { return nil }
         if isPurchasing { return .purchasing }
-        if credits.available > 0 { return .credit(count: credits.available) }
+        let owned = lives.available
+        if owned >= cost { return .useLives(cost: cost, owned: owned) }
         if isAwaitingApproval { return .awaitingApproval }
-        return purchases.price.map(ContinueOffer.buy)
+        return purchases.price(of: .single, quantity: cost - owned).map { .buy(price: $0, cost: cost, owned: owned) }
     }
 
-    /// Hak varsa onu kullanır, yoksa satın alır.
+    /// Can yetiyorsa onu kullanır, yetmiyorsa eksik kadarını satın alır.
     func continueGame() async {
-        guard let offer = continueOffer, offer.isAvailable else { return }
+        guard let offer = continueOffer, offer.isAvailable, let cost = session.continueCost else { return }
         didPurchaseFail = false
         if case .buy = offer {
             isPurchasing = true
-            let result = await purchases.buy()
+            let result = await purchases.buy(.single, quantity: cost - lives.available)
             isPurchasing = false
             isAwaitingApproval = result == .pending
             didPurchaseFail = result == .failed
             guard result == .bought else { return }
         }
-        // Ödeme sürerken düelloya geçildiyse hak sonraki oyuna kalır.
-        guard !hasLeft, let credit = credits.next, scene.continueGame(with: credit) else { return }
-        credits.markUsed(credit)
+        // Ödeme sürerken düelloya geçildiyse canlar oyuncuda kalır.
+        guard !hasLeft, let payment = lives.payment(for: cost), scene.continueGame(paying: payment) else { return }
+        lives.settle(payment)
+        isAwaitingApproval = false
         gameOver = nil
     }
 

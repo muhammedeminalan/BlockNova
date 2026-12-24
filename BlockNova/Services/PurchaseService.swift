@@ -1,42 +1,57 @@
-// Devam hakkının satın alınması. StoreKit'e yalnızca bu dosya dokunur.
+// Can satın alma. StoreKit'e yalnızca bu dosya dokunur.
 //
-// Sıra önemlidir: hak önce deftere yazılır, işlem sonra kapatılır. Arada uygulama kapanırsa Apple işlemi
+// Sıra önemlidir: can önce deftere yazılır, işlem sonra kapatılır. Arada uygulama kapanırsa Apple işlemi
 // yeniden gönderir ve defter onu ikinci kez saymaz.
 
+import Foundation
 import Observation
 import OSLog
 import StoreKit
 
+enum LifePack: String, CaseIterable {
+    // İlk ürün "Devam et" adıyla açıldı; ürün kimliği sonradan değiştirilemez.
+    case single = "com.novablock.continue"
+    case five = "com.novablock.lives5"
+
+    var lives: Int {
+        switch self {
+        case .single: 1
+        case .five: 5
+        }
+    }
+}
+
 enum PurchaseResult {
     case bought
-    /// Ebeveyn onayı bekleniyor; onaylanırsa hak sonradan gelir.
+    /// Ebeveyn onayı bekleniyor; onaylanırsa can sonradan gelir.
     case pending
     case cancelled
     case failed
 }
 
-protocol ContinuePurchasing: AnyObject {
-    /// Oyuncunun ülkesindeki yazılışıyla fiyat. Ürün yüklenmediyse ya da satın alma kapalıysa nil.
-    var price: String? { get }
+protocol LifePurchasing: AnyObject {
+    /// Oyuncunun ülkesindeki yazılışıyla toplam fiyat. Ürün yüklenmediyse ya da satın alma kapalıysa nil.
+    func price(of pack: LifePack, quantity: Int) -> String?
     /// Uygulama açık kaldığı sürece dışarıdan gelen işlemleri dinler.
     func listen() async
-    func loadProduct() async
-    func buy() async -> PurchaseResult
+    func loadProducts() async
+    /// Bütün adet tek ödemede alınır.
+    func buy(_ pack: LifePack, quantity: Int) async -> PurchaseResult
 }
 
 @Observable
-final class PurchaseService: ContinuePurchasing {
-    static let productID = "com.novablock.continue"
-
-    private var product: Product?
-    @ObservationIgnored private let credits: ContinueCredits
+final class PurchaseService: LifePurchasing {
+    private var products: [LifePack: Product] = [:]
+    @ObservationIgnored private let lives: LifeLedger
     @ObservationIgnored private let logger = Logger(subsystem: "BlockNova", category: "Purchase")
 
-    init(credits: ContinueCredits) {
-        self.credits = credits
+    init(lives: LifeLedger) {
+        self.lives = lives
     }
 
-    var price: String? { product?.displayPrice }
+    func price(of pack: LifePack, quantity: Int) -> String? {
+        products[pack].map { ($0.price * Decimal(quantity)).formatted($0.priceFormatStyle) }
+    }
 
     func listen() async {
         // Uygulama kapalıyken olanlar. Belgeler `updates`in hepsini gönderdiğini söylemiyor;
@@ -51,19 +66,21 @@ final class PurchaseService: ContinuePurchasing {
         missed.cancel()
     }
 
-    func loadProduct() async {
-        guard product == nil, AppStore.canMakePayments else { return }
+    func loadProducts() async {
+        guard products.count < LifePack.allCases.count, AppStore.canMakePayments else { return }
         do {
-            product = try await Product.products(for: [Self.productID]).first
+            for product in try await Product.products(for: LifePack.allCases.map(\.rawValue)) {
+                if let pack = LifePack(rawValue: product.id) { products[pack] = product }
+            }
         } catch {
-            logger.info("Ürün yüklenemedi: \(error.localizedDescription)")
+            logger.info("Ürünler yüklenemedi: \(error.localizedDescription)")
         }
     }
 
-    func buy() async -> PurchaseResult {
-        guard let product else { return .failed }
+    func buy(_ pack: LifePack, quantity: Int) async -> PurchaseResult {
+        guard let product = products[pack] else { return .failed }
         do {
-            switch try await product.purchase() {
+            switch try await product.purchase(options: [.quantity(quantity)]) {
             case .success(let result): return await deliver(result) ? .bought : .failed
             case .pending: return .pending
             case .userCancelled: return .cancelled
@@ -75,17 +92,23 @@ final class PurchaseService: ContinuePurchasing {
         }
     }
 
-    /// Hak verildiyse true döner. Doğrulanamayan işlem kapatılmaz.
+    /// Can verildiyse true döner. Doğrulanamayan işlem kapatılmaz.
     @discardableResult
     private func deliver(_ result: VerificationResult<Transaction>) async -> Bool {
-        guard case .verified(let transaction) = result, transaction.productID == Self.productID else {
+        guard case .verified(let transaction) = result, let pack = LifePack(rawValue: transaction.productID) else {
             logger.error("Doğrulanamayan ya da bilinmeyen işlem")
             return false
         }
-        let id = String(transaction.id)
+        let id = ledgerID(of: transaction)
         let isRefunded = transaction.revocationDate != nil
-        if isRefunded { credits.revoke(id) } else { credits.grant(id) }
+        if isRefunded { lives.revoke(id) } else { lives.grant(id, lives: pack.lives * transaction.purchasedQuantity) }
         await transaction.finish()
         return !isRefunded
+    }
+
+    /// Xcode'un test mağazasında numaralar her sıfırlamada baştan başlar, defter ise iCloud'da kalır.
+    private func ledgerID(of transaction: Transaction) -> String {
+        guard transaction.environment == .xcode else { return String(transaction.id) }
+        return "xcode-\(transaction.id)-\(Int(transaction.purchaseDate.timeIntervalSince1970))"
     }
 }

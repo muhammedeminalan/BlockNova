@@ -38,8 +38,10 @@ final class GameSession {
     private(set) var score = 0
     private(set) var streak = 0
     private(set) var isGameOver = false
-    /// Bu oyunda kullanılan devam hakkı; nil ise kullanılmadı.
-    private(set) var continuedWith: String?
+    /// Bu oyun kaç kez uzatıldı?
+    private(set) var continueCount = 0
+    /// Son devamın bedeli.
+    private(set) var lastPayment: LifePayment?
     /// Açıkken hamle yapılamaz.
     @ObservationIgnored var isPaused = false
 
@@ -57,9 +59,13 @@ final class GameSession {
 
     var highScore: Int { highScores?.best ?? 0 }
     var isNewRecord: Bool { score > recordToBeat }
-    var isContinued: Bool { continuedWith != nil }
-    /// Oyun bitti ama bir kez devam edilebilir. Kayıt bu sürede saklanır.
-    var canContinue: Bool { isGameOver && allowsContinue && !isContinued }
+    var isContinued: Bool { continueCount > 0 }
+    /// Biten oyuna devam etmenin can bedeli; devam edilemiyorsa nil.
+    var continueCost: Int? {
+        isGameOver && allowsContinue ? ContinueRules.cost(afterContinues: continueCount) : nil
+    }
+    /// Kayıt bu sürede saklanır.
+    var canContinue: Bool { continueCost != nil }
     /// Şu anki kombonun puan çarpanı.
     var multiplier: Int { ScoreRules.multiplier(forStreak: streak) }
     /// Seri bozulmadan çizgi kırmadan yapılabilecek hamle sayısı.
@@ -92,7 +98,8 @@ final class GameSession {
         movesSinceClear = 0
         recordToBeat = highScore
         isGameOver = false
-        continuedWith = nil
+        continueCount = 0
+        lastPayment = nil
         pieces.reset()
         tray = pieces.nextSet(for: board, streak: streak)
         saves?.delete()
@@ -143,9 +150,10 @@ final class GameSession {
 
     /// Biten oyunu sürdürür: en dolu satırlar puan vermeden boşalır, yeni parçalar gelir.
     /// Skor ve kombo korunur. Devam edilemiyorsa false döner ve hiçbir şey değişmez.
-    func continueGame(with creditID: String) -> Bool {
+    func continueGame(paying payment: LifePayment) -> Bool {
         guard canContinue else { return false }
-        continuedWith = creditID
+        continueCount += 1
+        lastPayment = payment
         board.clear(CompletedLines(rows: ContinueRules.rowsToClear(on: board)))
         movesSinceClear = 0
         isGameOver = false
@@ -206,7 +214,8 @@ final class GameSession {
                 streak: streak,
                 movesSinceClear: movesSinceClear,
                 recordToBeat: recordToBeat,
-                continuedWith: continuedWith
+                continueCount: continueCount,
+                lastPayment: lastPayment
             )
         )
     }
@@ -219,7 +228,8 @@ final class GameSession {
         streak = saved.streak
         movesSinceClear = saved.movesSinceClear
         recordToBeat = saved.recordToBeat ?? highScore
-        continuedWith = saved.continuedWith
+        continueCount = saved.continueCount
+        lastPayment = saved.lastPayment
         highScores?.record(saved.score, isContinued: isContinued)
 
         tray = Array(saved.tray.prefix(Self.traySize))
