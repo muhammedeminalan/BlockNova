@@ -31,6 +31,17 @@
 - [ ] Haptic toggle persists across app relaunch.
 - [ ] Closing Settings returns to previous screen cleanly.
 
+## Continue (Sandbox account, real device)
+- [ ] Buying clears three rows, deals new pieces and keeps the score.
+- [ ] Cancelling returns to the same card with no error text.
+- [ ] Killing the app during payment: the credit and the finished game are both there after relaunch.
+- [ ] Ask to Buy: `Ana menü` keeps the game; approval while the app is closed gives the credit at next launch.
+- [ ] Refunding an unused credit removes it after relaunch.
+- [ ] Airplane mode: the card works, with the button hidden or an error shown.
+- [ ] A continued score raises the record on Home but not on the Game Center leaderboard, also after relaunch.
+- [ ] Challenge and duel never show the button.
+- [ ] iPhone SE: the whole card is visible.
+
 ## Friends: Challenge (iOS 26+, two Apple accounts)
 - [ ] Create a challenge, play it on both phones: ranking is correct.
 - [ ] A score below the personal best still counts as an attempt.
