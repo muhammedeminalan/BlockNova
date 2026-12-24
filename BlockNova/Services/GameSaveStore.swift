@@ -10,11 +10,13 @@ nonisolated struct SavedGame: Equatable, Sendable {
     var streak = 0
     var movesSinceClear = 0
     var recordToBeat: Int?
+    /// Bu oyunda kullanılan devam hakkı; nil ise kullanılmadı.
+    var continuedWith: String?
 }
 
 nonisolated extension SavedGame: Codable {
     private enum CodingKeys: String, CodingKey {
-        case score, board, tray, streak, movesSinceClear, recordToBeat
+        case score, board, tray, streak, movesSinceClear, recordToBeat, continuedWith
     }
 
     init(from decoder: any Decoder) throws {
@@ -29,6 +31,7 @@ nonisolated extension SavedGame: Codable {
         streak = try container.decode(Int.self, forKey: .streak)
         movesSinceClear = try container.decode(Int.self, forKey: .movesSinceClear)
         recordToBeat = try container.decodeIfPresent(Int.self, forKey: .recordToBeat)
+        continuedWith = try container.decodeIfPresent(String.self, forKey: .continuedWith)
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -42,6 +45,7 @@ nonisolated extension SavedGame: Codable {
         try container.encode(streak, forKey: .streak)
         try container.encode(movesSinceClear, forKey: .movesSinceClear)
         try container.encodeIfPresent(recordToBeat, forKey: .recordToBeat)
+        try container.encodeIfPresent(continuedWith, forKey: .continuedWith)
     }
 }
 
