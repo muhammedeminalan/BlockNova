@@ -21,7 +21,8 @@ Kotlin + Jetpack Compose. En düşük Android 8.0 (API 26). Bu klasörü Android
 
 ## Düelloyu dene
 
-Düello yalnızca deneme (debug) sürümünde görünür; yayın sürümü internete çıkmaz. Sunucu: `blocknova-server` reposu.
+Yayın sürümü Render'daki sunucuya, deneme (debug) sürümü bilgisayarındakine bağlanır. Sunucu: `blocknova-server` reposu.
+Render'ın ücretsiz sunucusu 15 dakika boş kalınca uyur; ilk bağlantı bir dakika sürebilir. Bilgisayarda denemek için:
 
 1. Sunucu klasöründe `make run`. Ekrana telefon için kurulum komutunu yazar.
 2. O komutu bu klasörde çalıştır. Emülatörde adres vermek gerekmez: `./gradlew :app:installDebug`
@@ -62,7 +63,7 @@ Düello yalnızca deneme (debug) sürümünde görünür; yayın sürümü inter
 | `ui/duel/DuelScreen.kt` | Maç ekranı: iki skor, süre, geri sayım, sonuç |
 | `ui/duel/DuelScreenModel.kt` | `DuelMatch` ile ekranlar arasındaki köprü |
 | `ui/theme`, `ui/effects` | Yedi temanın renkleri, blokları ve patlama efektleri |
-| `src/debug`, `src/release` altındaki `AndroidManifest.xml` | İnternet izni deneme sürümünde var, yayın sürümünde yok |
+| `src/debug/AndroidManifest.xml` | Deneme sürümü bilgisayardaki sunucuya şifresiz bağlanabilsin diye |
 
 **Düelloda bir hamlenin yolu**
 
@@ -72,4 +73,4 @@ parmak → GameScene → GameSession.place      (ekranda hemen oynar)
 sunucu → DuelSocket → DuelMatch.receive → DuelScreenModel → DuelScreen
 ```
 
-Henüz yok: liderlik tablosu, canla devam etme, meydan okuma. Düello henüz yayında değil.
+Henüz yok: liderlik tablosu, canla devam etme, meydan okuma.

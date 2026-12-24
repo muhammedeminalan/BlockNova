@@ -99,10 +99,43 @@ class DuelMatchTest {
     }
 
     @Test
+    fun sleepingServerIsWaitedFor() {
+        val match = DuelMatch("Ada", null, server) { time }.apply { start() }
+        repeat(6) {
+            time += 10_000
+            server.link.onClosed()
+            assertEquals(DuelMatch.Phase.Connecting, match.phase)
+            match.pass(1000)
+        }
+        server.link.onOpen()
+        assertEquals(listOf("""{"type":"create","proto":1,"rules":1,"name":"Ada"}"""), server.link.sent)
+        receive(room)
+        assertEquals(DuelMatch.Phase.Waiting, match.phase)
+    }
+
+    @Test
     fun unreachableServerFails() {
         val match = DuelMatch("Ada", null, server) { time }.apply { start() }
+        time += 90_000
         server.link.onClosed()
         assertEquals(DuelMatch.Phase.Failed(DuelMatch.UNREACHABLE), match.phase)
+    }
+
+    /** Selam gittiyse oda kurulmuş olabilir; yeniden denemek ikinci bir oda açardı. */
+    @Test
+    fun lostGreetingIsNotRepeated() {
+        val match = match()
+        server.link.onClosed()
+        assertEquals(DuelMatch.Phase.Failed(DuelMatch.UNREACHABLE), match.phase)
+    }
+
+    @Test
+    fun leavingStopsWaitingForTheServer() {
+        val match = DuelMatch("Ada", null, server) { time }.apply { start() }
+        server.link.onClosed()
+        match.leave()
+        match.pass(5000)
+        assertEquals(1, server.links.size)
     }
 
     @Test

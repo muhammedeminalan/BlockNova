@@ -246,7 +246,7 @@ fun DuelWaitingScreen(state: DuelState, onCancel: () -> Unit) {
                 ThemedText(title, 22f, theme.ink, maxLines = 3)
             }
             if (!state.isConnected) {
-                ThemedText(stringResource(R.string.connecting), 15f, theme.accent, weight = Theme.TextWeight.BODY)
+                ThemedText(stringResource(R.string.connecting), 15f, theme.accent, weight = Theme.TextWeight.BODY, maxLines = 3)
             }
             TextButton(stringResource(R.string.cancel), onCancel)
         }

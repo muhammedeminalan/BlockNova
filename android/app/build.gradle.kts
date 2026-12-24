@@ -11,8 +11,8 @@ android {
         applicationId = "com.eminalan.blocknova"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.0-beta3"
+        versionCode = 4
+        versionName = "1.0.0-beta4"
     }
 
     buildFeatures.buildConfig = true
@@ -25,8 +25,7 @@ android {
             buildConfigField("String", "DUEL_URL", "\"$url\"")
         }
         release {
-            // Sunucu yayına girene kadar boştur; boşken düello düğmesi görünmez.
-            buildConfigField("String", "DUEL_URL", "\"\"")
+            buildConfigField("String", "DUEL_URL", "\"wss://blocknova-server.onrender.com/v1/duel\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

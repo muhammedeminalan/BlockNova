@@ -37,9 +37,8 @@ import com.eminalan.blocknova.ui.theme.RecordPill
 import com.eminalan.blocknova.ui.theme.Theme
 import com.eminalan.blocknova.ui.theme.ThemedText
 
-/** `onDuel` null ise düello düğmesi görünmez. */
 @Composable
-fun HomeScreen(highScore: Int, onPlay: () -> Unit, onOpenSettings: () -> Unit, onDuel: (() -> Unit)?) {
+fun HomeScreen(highScore: Int, onPlay: () -> Unit, onOpenSettings: () -> Unit, onDuel: () -> Unit) {
     val theme = LocalTheme.current
     val density = LocalDensity.current.density
     var heroArea by remember { mutableStateOf<Rect?>(null) }
@@ -62,7 +61,7 @@ fun HomeScreen(highScore: Int, onPlay: () -> Unit, onOpenSettings: () -> Unit, o
             RecordPill(highScore, Modifier.padding(bottom = 28.dp), fontSize = 18f)
             PrimaryButton(stringResource(R.string.play), onPlay, Modifier.widthIn(max = 280.dp).padding(bottom = 28.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                if (onDuel != null) LabeledButton(R.drawable.ic_duel, stringResource(R.string.duel), onDuel)
+                LabeledButton(R.drawable.ic_duel, stringResource(R.string.duel), onDuel)
                 LabeledButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings)
             }
         }
