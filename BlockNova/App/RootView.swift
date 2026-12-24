@@ -34,6 +34,14 @@ struct RootView: View {
                 )
                 .task { await router.services.challenges.refresh() }
             }
+            .sheet(isPresented: $router.isLivesStorePresented) {
+                LivesStoreView(
+                    owned: router.services.lives.available,
+                    price: { router.services.purchases.price(of: $0, quantity: 1) },
+                    onBuy: { await router.services.purchases.buy($0, quantity: 1) }
+                )
+                .task { await router.services.purchases.loadProducts() }
+            }
             .environment(\.theme, settings.theme)
             // Durum çubuğu ve uyarılar temanın zemininde okunur kalsın.
             .preferredColorScheme(settings.theme.isLight ? .light : .dark)
@@ -41,10 +49,23 @@ struct RootView: View {
             .onChange(of: settings.isMusicEnabled) { SoundPlayer.shared.updateMusic() }
             .onChange(of: scenePhase, initial: true) { SoundPlayer.shared.setActive(scenePhase == .active) }
             .task { await SoundPlayer.shared.observeOtherAudio() }
+            // Dinleyici geç başlarsa ebeveyn onayı gibi dışarıdan gelen ödemeler kaçar.
+            .task { if usesStore { await router.services.purchases.listen() } }
+            .task { if usesStore { await router.services.purchases.loadProducts() } }
+            .task { await router.services.lives.observeCloudChanges() }
             .task {
                 router.services.gameCenter.signIn()
                 await router.services.highScores.observeCloudChanges()
             }
+    }
+
+    /// Birim testlerinde mağazaya testler bağlanır. Uygulama önce bağlanırsa test mağazası hiç görünmez.
+    private var usesStore: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+        #else
+        true
+        #endif
     }
 
     @ViewBuilder
@@ -55,6 +76,7 @@ struct RootView: View {
         case .home:
             HomeView(
                 highScore: router.services.highScores.best,
+                lives: homeLives,
                 onPlay: {
                     TapFeedback.play(.medium)
                     router.showGame()
@@ -64,7 +86,11 @@ struct RootView: View {
                     return router.services.gameCenter.showLeaderboard()
                 },
                 onOpenFriends: openFriends,
-                onOpenSettings: openSettings
+                onOpenSettings: openSettings,
+                onOpenLives: {
+                    TapFeedback.play()
+                    router.isLivesStorePresented = true
+                }
             )
         case .game(let model):
             GameContainerView(model: model, onReturnToHome: router.showHome, onOpenSettings: openSettings)
@@ -72,6 +98,12 @@ struct RootView: View {
             DuelView(match: match, onReturnToHome: router.showHome)
                 .id(ObjectIdentifier(match))
         }
+    }
+
+    private var homeLives: Int? {
+        let services = router.services
+        let canBuy = LifePack.allCases.contains { services.purchases.price(of: $0, quantity: 1) != nil }
+        return canBuy || services.lives.available > 0 ? services.lives.available : nil
     }
 
     private func openFriends() -> Bool {

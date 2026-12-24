@@ -3,6 +3,9 @@ import SwiftUI
 struct GameOverOverlayView: View {
     let presentation: GameOverPresentation
     var replayTitle = "Tekrar oyna"
+    var continueOffer: ContinueOffer?
+    var didPurchaseFail = false
+    var onContinue: () -> Void = {}
     let onReplay: () -> Void
     let onHome: () -> Void
 
@@ -30,17 +33,24 @@ struct GameOverOverlayView: View {
 
                 record
 
-                PrimaryButton(title: replayTitle, fontSize: 20, action: onReplay)
-                    .padding(.top, 6)
+                if let continueOffer { continueSection(continueOffer) }
 
-                Button(action: onHome) {
-                    Text("Ana menü")
-                        .font(theme.font(15, .body))
-                        .foregroundStyle(Color(\.ink, of: theme))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(.rect)
+                Group {
+                    PrimaryButton(title: replayTitle, fontSize: 20, action: onReplay)
+                        .padding(.top, continueOffer == nil ? 6 : 0)
+
+                    Button(action: onHome) {
+                        Text("Ana menü")
+                            .font(theme.font(15, .body))
+                            .foregroundStyle(Color(\.ink, of: theme))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                // Ödeme sürerken oyun silinmesin.
+                .disabled(continueOffer == .purchasing)
+                .opacity(continueOffer == .purchasing ? 0.5 : 1)
             }
             .padding(.horizontal, 32)
             .padding(.top, 30)
@@ -55,6 +65,28 @@ struct GameOverOverlayView: View {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.68)) { isRevealed = true }
             withAnimation(.easeOut(duration: 1).delay(0.35)) { displayedScore = Double(presentation.score) }
         }
+    }
+
+    private func continueSection(_ offer: ContinueOffer) -> some View {
+        VStack(spacing: 8) {
+            PrimaryButton(title: offer.title, fontSize: 20, action: onContinue)
+                .opacity(offer.isAvailable ? 1 : 0.5)
+                .disabled(!offer.isAvailable)
+                .accessibilityLabel(offer == .purchasing ? "Ödeme sürüyor" : offer.title)
+                .overlay { if offer == .purchasing { ProgressView().tint(Color(\.ink, of: theme)) } }
+
+            VStack(spacing: 2) {
+                if let detail = offer.detail { Text(detail) }
+                if didPurchaseFail { Text("Satın alma tamamlanamadı") }
+                Text("Devam edilen oyun liderlik tablosuna girmez.")
+            }
+            .font(theme.font(12, .body))
+            .foregroundStyle(Color(\.soft, of: theme))
+            .multilineTextAlignment(.center)
+            // Oyuncu bu notu ödemeden önce okumalı; kesilmesin, alt satıra insin.
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 6)
     }
 
     private var blocks: some View {
@@ -90,6 +122,13 @@ struct GameOverOverlayView: View {
 #Preview("Nova") {
     GameOverOverlayView(
         presentation: GameOverPresentation(score: 1240, highScore: 1980, isNewRecord: false), onReplay: {}, onHome: {}
+    )
+}
+
+#Preview("Devam et") {
+    GameOverOverlayView(
+        presentation: GameOverPresentation(score: 1240, highScore: 1980, isNewRecord: false),
+        continueOffer: .buy(price: "₺39,98", cost: 2, owned: 0), onReplay: {}, onHome: {}
     )
 }
 

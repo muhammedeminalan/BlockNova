@@ -33,12 +33,19 @@ struct GameContainerView: View {
                     GameOverOverlayView(
                         presentation: gameOver,
                         replayTitle: model.mode == .challenge ? "Yeni deneme" : "Tekrar oyna",
+                        continueOffer: model.continueOffer,
+                        didPurchaseFail: model.didPurchaseFail,
+                        onContinue: {
+                            TapFeedback.play(.medium)
+                            Task { await model.continueGame() }
+                        },
                         onReplay: {
                             TapFeedback.play(.medium)
                             model.restart()
                         },
                         onHome: {
                             TapFeedback.play()
+                            model.giveUp()
                             onReturnToHome()
                         }
                     )

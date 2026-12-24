@@ -2,12 +2,15 @@ import SwiftUI
 
 struct HomeView: View {
     let highScore: Int
+    /// nil ise sayaç yoktur: satın alınamıyor ve oyuncunun canı da yok.
+    let lives: Int?
     let onPlay: () -> Void
     /// Liderlik tablosu açılamadıysa false döner.
     let onOpenLeaderboard: () -> Bool
     /// Giriş yoksa false döner.
     let onOpenFriends: () -> Bool
     let onOpenSettings: () -> Void
+    let onOpenLives: () -> Void
 
     @Environment(\.theme) private var theme
     @State private var heroFrame: CGRect?
@@ -20,7 +23,8 @@ struct HomeView: View {
 
             VStack(spacing: 0) {
                 GameLogo()
-                    .padding(.top, 28)
+                    // Geniş yazılı temalarda logo can sayacına değmesin.
+                    .padding(.top, lives == nil ? 28 : 52)
                     .scaleEffect(isRevealed ? 1 : 0.6)
                     .opacity(isRevealed ? 1 : 0)
 
@@ -43,6 +47,9 @@ struct HomeView: View {
                 .padding(.bottom, 20)
             }
             .padding(.horizontal, 24)
+            .overlay(alignment: .topTrailing) {
+                if let lives { LivesButton(count: lives, action: onOpenLives).padding(.trailing, 16) }
+            }
         }
         .onAppear {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { isRevealed = true }
@@ -80,15 +87,15 @@ private struct RoundButton: View {
 }
 
 #Preview("Nova") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {}, onOpenLives: {})
 }
 
 #Preview("Jöle") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {}, onOpenLives: {})
         .environment(\.theme, .jole)
 }
 
 #Preview("Kristal") {
-    HomeView(highScore: 12_480, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {})
+    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {}, onOpenLives: {})
         .environment(\.theme, .kristal)
 }

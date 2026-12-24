@@ -55,6 +55,10 @@ private struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(theme.font(fontSize))
+            // Uzun fiyatlar tek satırda kalsın.
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 14)
             .foregroundStyle(Color(\.buttonInk, of: theme))
             .frame(maxWidth: .infinity)
             .frame(height: height)

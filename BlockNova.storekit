@@ -1,0 +1,49 @@
+{
+  "identifier" : "7C1D6A52",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "6F0E21B4",
+      "localizations" : [
+        {
+          "description" : "Biten oyuna devam etmek için 1 can",
+          "displayName" : "1 can",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.novablock.continue",
+      "referenceName" : "Devam et",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "79.99",
+      "familyShareable" : false,
+      "internalID" : "6F0E21B5",
+      "localizations" : [
+        {
+          "description" : "Biten oyunlara devam etmek için 5 can",
+          "displayName" : "5 can",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.novablock.lives5",
+      "referenceName" : "5 can",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "tr",
+    "_storefront" : "TUR"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

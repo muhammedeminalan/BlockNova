@@ -36,10 +36,20 @@ jobs:
       - name: Unit Tests
         run: |
           DEVICE_ID=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          # Yerel test mağazası ilk kurulumda hazır olmaz; bu adım olmazsa satın alma testleri atlanır.
           xcodebuild \
             -project BlockNova.xcodeproj \
             -scheme BlockNova \
             -destination "id=$DEVICE_ID" \
+            -parallel-testing-enabled NO \
+            -only-testing:BlockNovaTests/PurchaseServiceTests \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+          xcodebuild \
+            -project BlockNova.xcodeproj \
+            -scheme BlockNova \
+            -destination "id=$DEVICE_ID" \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO \
             test
 

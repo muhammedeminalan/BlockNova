@@ -14,7 +14,7 @@ Animasyon süresi oyunun durumunu etkileyemez.
 |---|---|---|
 | Uygulama | `App/` | Giriş noktası, ekran geçişi (`AppRouter`) |
 | Oyun kuralları | `Game/` | Tahta, şekiller, puan, parça seçimi, oturum. UIKit/SpriteKit kullanmaz |
-| Servisler | `Services/` | Kayıt, rekor (iCloud), Game Center, ses, titreşim, ayarlar |
+| Servisler | `Services/` | Kayıt, rekor (iCloud), Game Center, satın alma, ses, titreşim, ayarlar |
 | Sahne | `UI/Scenes`, `UI/Nodes` | Dokunma → hamle, hamle sonucu → animasyon |
 | Tema | `UI/Theme` | Yedi tema: renkler, yazılar, blok, maskot ve arka plan çizimleri |
 | Efektler | `UI/Effects` | Kırılma, parçacık ve kombo yazıları; her temanın kendi dosyası var |
@@ -33,6 +33,17 @@ Animasyon süresi oyunun durumunu etkileyemez.
 - Zorluk ilk 35 dağıtımda yükselir, sonra dalgalanır. Tahta %38 dolunca çizgi kırabilen setler öne çıkar.
 - Tahta az doluysa bazen onu tam boşaltacak parçalar aranır ve verilir.
 - Sıklıkları değiştirince ortalama oyun süresi hızla değişir; kısa oyun, eski rekorları ulaşılmaz yapar.
+
+## Canlar ve devam etme (uygulama içi satın alma)
+
+Tek kişilik oyun bitince oyuncu canla devam edebilir: aynı oyunda sırayla 1, 2 ve 4 can, en fazla üç kez (`ContinueRules`). Can ana ekrandan ya da oyun sonu kartından alınır. Oyun mantığı StoreKit'i bilmez; StoreKit'e yalnızca `PurchaseService` dokunur.
+
+- Biten oyunun kaydı, oyuncu *Tekrar oyna* ya da *Ana menü* diyene kadar saklanır (`GameSession.canContinue`).
+- Devam edince en dolu 3 satır puan vermeden boşalır, yeni parçalar gelir.
+- `LifeLedger` canları Apple işlem numarasıyla tutar, cihazda ve iCloud'da saklar. Birleştirirken büyük sayı kazanır; sayıları küçülten bir kod ekleme.
+- Sıra değişmez: can deftere yazılır → işlem kapatılır (`finish()`) → bedel oyun kaydına yazılır → canlar düşülür. Böylece uygulama hangi adımda kapanırsa kapansın can ne kaybolur ne ikilenir.
+- `HighScoreStore.ranked` Game Center'a gider, `best` ekranda görünür. Devam edilen oyunun skoru `ranked`'a asla yazılmaz.
+- Ödemeyi denemek için uygulamayı Xcode'dan çalıştır; şema yerel `BlockNova.storekit` mağazasını kullanır, para çekilmez.
 
 ## Arkadaşlarla oyun
 
@@ -66,6 +77,7 @@ Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i 
 | Puanlar | `Game/Logic/ScoreRules.swift` |
 | Parça sıklığı ve zorluk | `Game/Logic/ShapeDispenser.swift` |
 | Parça araması | `Game/Logic/BoardMask.swift` |
+| Devam edince boşalan satırlar | `Game/Logic/ContinueRules.swift` |
 | Yeni şekil | `Game/Models/BlockShape.swift` + `Theme.colorIndex(for:)` |
 | Düello süresi, ceza, bekleme süreleri | `Game/Duel/DuelRules.swift` |
 | Game Center kayıtları | `Tools/setup_game_center.py` |
@@ -82,6 +94,8 @@ Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i 
 - `BlockShapeType` isimleri ve `GameSaveStore` / `HighScoreStore` anahtarları: oyuncuların kayıtları bunlara bağlı.
 - `GameSaveStore`, 1.0.4 ve öncesinin renk kodlu kayıtlarını da okur.
 - Düello parça sırası, mesajları ya da puan kuralları değişirse `DuelRules.version` artırılmalı; yoksa eski ve yeni sürüm uyumsuz oynar.
+- Devam edilen skor `BlockBlast_HighScore` anahtarına yazılmaz: başka cihazdaki eski sürüm bu anahtarı Game Center'a gönderir.
+- `ContinueCredits` kullanılmış işlem numaralarını silmez; silinirse Apple'ın yeniden gönderdiği işlem ikinci hak doğurur.
 - Game Center kimlikleri değiştirilemez; kodda ve betikte aynı olmalıdır.
 - Ses çalma ana iş parçacığında yapılmaz. Telefonda ilk ses 43 ms bekletiyor, bu da sürüklemeyi takıyordu.
 - Oyun Game Center'ı ya da iCloud'u asla beklemez.
