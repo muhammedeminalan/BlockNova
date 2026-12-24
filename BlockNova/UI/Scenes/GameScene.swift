@@ -114,6 +114,15 @@ final class GameScene: SKScene {
         rebuild()
     }
 
+    /// Devam edilemiyorsa false döner.
+    func continueGame(with creditID: String) -> Bool {
+        guard session.continueGame(with: creditID) else { return false }
+        rebuild()
+        HapticManager.notification(.success)
+        sounds.play(.clear)
+        return true
+    }
+
     /// Tepsiyi oturumdaki parçalarla eşitler.
     private func dealPieces() {
         guard let metrics, let textures else { return }
