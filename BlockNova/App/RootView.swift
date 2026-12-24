@@ -41,6 +41,9 @@ struct RootView: View {
             .onChange(of: settings.isMusicEnabled) { SoundPlayer.shared.updateMusic() }
             .onChange(of: scenePhase, initial: true) { SoundPlayer.shared.setActive(scenePhase == .active) }
             .task { await SoundPlayer.shared.observeOtherAudio() }
+            // Dinleyici geç başlarsa ebeveyn onayı gibi dışarıdan gelen ödemeler kaçar.
+            .task { await router.services.purchases.listen() }
+            .task { await router.services.purchases.loadProduct() }
             .task {
                 router.services.gameCenter.signIn()
                 await router.services.highScores.observeCloudChanges()

@@ -163,6 +163,8 @@ Her adım kendi başına derlenir ve testleri geçer.
 - Ebeveyn onayı uygulama kapalıyken gelirse, açılışta dinleyiciye düştüğü Sandbox'ta görülecek. Apple'ın belgesi
   bunu açıkça yazmıyor. Ödenmiş hak kaybolmasın diye açılışta `Transaction.unfinished` de okunur; hak defteri
   aynı işlemi iki kez saymaz.
+- Kullanılmamış hakkın iadesi Sandbox'ta denenecek. Apple'a göre iade `Transaction.all` içinde görünür; yerel test
+  mağazası bunu göstermiyor.
 - 3 satırın yeterli olup olmadığı denenerek ayarlanacak.
 
 ## Kaynaklar

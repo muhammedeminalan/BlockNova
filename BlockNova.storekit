@@ -1,0 +1,34 @@
+{
+  "identifier" : "7C1D6A52",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6F0E21B4",
+      "localizations" : [
+        {
+          "description" : "Biten oyuna bir kez devam et",
+          "displayName" : "Devam et",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.novablock.continue",
+      "referenceName" : "Devam et",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "tr",
+    "_storefront" : "TUR"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

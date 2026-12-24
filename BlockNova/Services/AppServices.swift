@@ -9,15 +9,21 @@ final class AppServices {
     let challenges = ChallengeService()
     let matchmaking = MatchmakingService()
     let scores: any ScoreSubmitting
+    let credits: ContinueCredits
+    let purchases: any ContinuePurchasing
 
-    /// `scores` testte sahte alıcıyla değiştirilir.
+    /// `scores` ve `purchases` testte sahteleriyle değiştirilir.
     init(
         saves: GameSaveStore = GameSaveStore(),
         highScores: HighScoreStore = HighScoreStore(),
-        scores: (any ScoreSubmitting)? = nil
+        scores: (any ScoreSubmitting)? = nil,
+        credits: ContinueCredits = ContinueCredits(),
+        purchases: (any ContinuePurchasing)? = nil
     ) {
         self.saves = saves
         self.highScores = highScores
+        self.credits = credits
+        self.purchases = purchases ?? PurchaseService(credits: credits)
         let gameCenter = GameCenterService(highScores: highScores)
         self.gameCenter = gameCenter
         self.scores = scores ?? gameCenter
