@@ -108,3 +108,12 @@ GoogleService-Info.plist
 # =========================================================
 *.mobileprovision
 *.orig
+
+# =========================================================
+# Android imza anahtarları
+# Neden ignore ediyoruz?
+# Repo herkese açık. Bu anahtarı ele geçiren, uygulama adına sürüm imzalayabilir.
+# =========================================================
+*.jks
+*.keystore
+keystore.properties

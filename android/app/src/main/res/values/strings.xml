@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Block Nova</string>
+    <string name="play">OYNA</string>
+    <string name="settings">Ayarlar</string>
+    <string name="close">Kapat</string>
+    <string name="sound_and_haptics">Ses ve titreşim</string>
+    <string name="music">Müzik</string>
+    <string name="sound_effects">Ses efektleri</string>
+    <string name="haptics">Titreşim</string>
+    <string name="return_to_menu">Ana Menüye Dön</string>
+    <string name="game_over">Oyun bitti</string>
+    <string name="new_record">Yeni rekor!</string>
+    <string name="best">En yüksek %1$s</string>
+    <string name="play_again">Tekrar oyna</string>
+    <string name="main_menu">Ana menü</string>
+    <string name="combo">Kombo ×%1$d</string>
+
+    <!-- Ekran okuyucu -->
+    <string name="high_score_label">En yüksek skor %1$s</string>
+    <string name="score_label">Skor %1$s</string>
+    <string name="combo_label">Kombo %1$d, bozulmasına %2$d hamle</string>
+</resources>

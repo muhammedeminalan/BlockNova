@@ -1,0 +1,129 @@
+package com.eminalan.blocknova
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.eminalan.blocknova.engine.Drawing
+import com.eminalan.blocknova.game.GameSaveStore
+import com.eminalan.blocknova.game.HighScoreStore
+import com.eminalan.blocknova.services.Feedback
+import com.eminalan.blocknova.services.Haptic
+import com.eminalan.blocknova.services.PreferencesStore
+import com.eminalan.blocknova.services.SettingsManager
+import com.eminalan.blocknova.services.SoundPlayer
+import com.eminalan.blocknova.ui.game.GameScreen
+import com.eminalan.blocknova.ui.game.GameScreenModel
+import com.eminalan.blocknova.ui.home.HomeScreen
+import com.eminalan.blocknova.ui.settings.SettingsScreen
+import com.eminalan.blocknova.ui.theme.LocalTheme
+
+class MainActivity : ComponentActivity() {
+    private lateinit var settings: SettingsManager
+    private lateinit var saves: GameSaveStore
+    private lateinit var highScores: HighScoreStore
+    private lateinit var sounds: SoundPlayer
+    private lateinit var feedback: Feedback
+
+    /** null ise ana ekran açıktır. */
+    private var game by mutableStateOf<GameScreenModel?>(null)
+    private var isSettingsOpen by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Drawing.screenScale = resources.displayMetrics.density
+        val store = PreferencesStore(this)
+        settings = SettingsManager(store)
+        saves = GameSaveStore(store)
+        highScores = HighScoreStore(store)
+        sounds = SoundPlayer(this, settings)
+        feedback = Feedback(this, sounds, settings)
+
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        setContent { Root() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        sounds.setActive(true)
+    }
+
+    override fun onStop() {
+        sounds.setActive(false)
+        super.onStop()
+    }
+
+    @Composable
+    private fun Root() {
+        val theme = LocalTheme.current
+        val game = game
+        LaunchedEffect(theme) { sounds.use(theme) }
+        LaunchedEffect(game == null || isSettingsOpen) { showSystemBars(game == null || isSettingsOpen) }
+
+        when {
+            isSettingsOpen -> SettingsScreen(
+                settings,
+                onChange = {
+                    sounds.updateMusic()
+                    feedback.tap()
+                },
+                onClose = {
+                    feedback.tap()
+                    isSettingsOpen = false
+                },
+                onReturnToHome = if (game == null) null else ({ feedback.tap(Haptic.MEDIUM); showHome() }),
+            )
+            game != null -> GameScreen(
+                game,
+                onReplay = {
+                    feedback.tap(Haptic.MEDIUM)
+                    game.restart()
+                },
+                onHome = {
+                    feedback.tap()
+                    showHome()
+                },
+                onOpenSettings = ::openSettings,
+            )
+            else -> HomeScreen(
+                highScores.best,
+                onPlay = {
+                    feedback.tap(Haptic.MEDIUM)
+                    this.game = GameScreenModel(saves, highScores, theme, feedback)
+                },
+                onOpenSettings = ::openSettings,
+            )
+        }
+        // Oyun her hamlede kaydedilir; geri tuşu hiçbir şey kaybettirmez.
+        BackHandler(enabled = game != null) { showHome() }
+        BackHandler(enabled = isSettingsOpen) { isSettingsOpen = false }
+    }
+
+    private fun showHome() {
+        isSettingsOpen = false
+        game = null
+    }
+
+    private fun openSettings() {
+        feedback.tap()
+        isSettingsOpen = true
+    }
+
+    /** Oyunda gizlenir ki alttan sürüklemeye başlayınca uygulama kapanmasın. */
+    private fun showSystemBars(visible: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (visible) controller.show(WindowInsetsCompat.Type.systemBars()) else controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+}

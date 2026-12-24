@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launch_background">#2B0F4F</color>
+
+    <!-- Uygulama açılırken ilk kareye kadar görünen zemin. -->
+    <style name="Theme.BlockNova" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+</resources>
