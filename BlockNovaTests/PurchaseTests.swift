@@ -46,6 +46,7 @@ struct ContinueCreditsTests {
 
 /// Temiz kurulumda ilk `SKTestSession`, ayarını kaydetmeden önce mağazaya bağlanır; o süreçteki satın alma
 /// Sandbox'a gider ve Apple girişi bekler. Bu yüzden satın alma testleri ilk kurulumda atlanır, sonra çalışır.
+/// Mağazayı ilk kurulumda `storeStartsEmpty` hazırlar.
 nonisolated private let isStoreReady: Bool = {
     let key = "test-store-is-ready"
     defer { UserDefaults.standard.set(true, forKey: key) }
@@ -82,6 +83,10 @@ struct PurchaseServiceTests {
         #expect(condition())
     }
 
+    @Test func storeStartsEmpty() {
+        #expect(store.allTransactions().isEmpty)
+    }
+
     @Test(.enabled(if: isStoreReady, firstInstall)) func buyingGivesACreditAndFinishesTheTransaction() async throws {
         let service = try await makeService()
         #expect(await service.buy() == .bought)
@@ -111,7 +116,7 @@ struct PurchaseServiceTests {
     }
 
     /// Uygulama, ödemeden sonra hak yazılmadan kapandı.
-    @Test func unfinishedPurchaseIsDeliveredAtLaunch() async throws {
+    @Test(.enabled(if: isStoreReady, firstInstall)) func unfinishedPurchaseIsDeliveredAtLaunch() async throws {
         _ = try await store.buyProduct(identifier: PurchaseService.productID)
         let service = PurchaseService(credits: credits)
         let listener = Task { await service.listen() }
