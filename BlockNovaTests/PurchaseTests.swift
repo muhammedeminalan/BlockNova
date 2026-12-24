@@ -44,9 +44,19 @@ struct ContinueCreditsTests {
     }
 }
 
+/// Temiz kurulumda ilk `SKTestSession`, ayarını kaydetmeden önce mağazaya bağlanır; o süreçteki satın alma
+/// Sandbox'a gider ve Apple girişi bekler. Bu yüzden satın alma testleri ilk kurulumda atlanır, sonra çalışır.
+nonisolated private let isStoreReady: Bool = {
+    let key = "test-store-is-ready"
+    defer { UserDefaults.standard.set(true, forKey: key) }
+    return UserDefaults.standard.bool(forKey: key)
+}()
+
+nonisolated private let firstInstall: Comment = "Test mağazası ilk kurulumda hazır değil, testleri bir kez daha çalıştır"
+
 /// Apple'ın yerel test mağazasıyla gerçek StoreKit akışı. Mağaza ortak olduğu için sırayla çalışır.
 /// Bu mağaza kapatılmış işlemin iadesini bildirmez; iade Sandbox hesabıyla denenir.
-@Suite(.serialized)
+@Suite(.serialized, .timeLimit(.minutes(1)))
 struct PurchaseServiceTests {
     private let credits = ContinueCredits(defaults: .isolated())
     private let store: SKTestSession
@@ -72,7 +82,7 @@ struct PurchaseServiceTests {
         #expect(condition())
     }
 
-    @Test func buyingGivesACreditAndFinishesTheTransaction() async throws {
+    @Test(.enabled(if: isStoreReady, firstInstall)) func buyingGivesACreditAndFinishesTheTransaction() async throws {
         let service = try await makeService()
         #expect(await service.buy() == .bought)
         #expect(credits.available == 1)
@@ -80,14 +90,14 @@ struct PurchaseServiceTests {
         for await _ in Transaction.unfinished { Issue.record("İşlem kapatılmadı") }
     }
 
-    @Test func failedPurchaseGivesNothing() async throws {
+    @Test(.enabled(if: isStoreReady, firstInstall)) func failedPurchaseGivesNothing() async throws {
         let service = try await makeService()
         try await store.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
         #expect(await service.buy() == .failed)
         #expect(credits.available == 0)
     }
 
-    @Test func parentApprovalArrivesLater() async throws {
+    @Test(.enabled(if: isStoreReady, firstInstall)) func parentApprovalArrivesLater() async throws {
         store.askToBuyEnabled = true
         let service = try await makeService()
         let listener = Task { await service.listen() }

@@ -42,12 +42,21 @@ struct RootView: View {
             .onChange(of: scenePhase, initial: true) { SoundPlayer.shared.setActive(scenePhase == .active) }
             .task { await SoundPlayer.shared.observeOtherAudio() }
             // Dinleyici geç başlarsa ebeveyn onayı gibi dışarıdan gelen ödemeler kaçar.
-            .task { await router.services.purchases.listen() }
-            .task { await router.services.purchases.loadProduct() }
+            .task { if usesStore { await router.services.purchases.listen() } }
+            .task { if usesStore { await router.services.purchases.loadProduct() } }
             .task {
                 router.services.gameCenter.signIn()
                 await router.services.highScores.observeCloudChanges()
             }
+    }
+
+    /// Birim testlerinde mağazaya testler bağlanır. Uygulama önce bağlanırsa test mağazası hiç görünmez.
+    private var usesStore: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+        #else
+        true
+        #endif
     }
 
     @ViewBuilder
