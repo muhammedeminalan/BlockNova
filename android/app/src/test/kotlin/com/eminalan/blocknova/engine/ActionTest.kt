@@ -74,4 +74,31 @@ class ActionTest {
         assertNull(node.parent)
         assertEquals(1f, sibling.x, 0.001f)
     }
+
+    @Test
+    fun scaleCanDifferPerAxis() {
+        node.run(Action.scaleTo(3f, 0.5f, 1f))
+        node.update(0.5f)
+        assertEquals(2f, node.scaleX, 0.001f)
+        assertEquals(0.75f, node.scaleY, 0.001f)
+    }
+
+    @Test
+    fun rotateByAddsAndRotateToEndsAtTheAngle() {
+        node.rotation = 1f
+        node.run(Action.sequence(Action.rotateBy(0.5f, 1f), Action.rotateTo(-1f, 1f)))
+        node.update(1f)
+        assertEquals(1.5f, node.rotation, 0.001f)
+        node.update(1f)
+        assertEquals(-1f, node.rotation, 0.001f)
+    }
+
+    @Test
+    fun moveToXLeavesTheHeightAlone() {
+        node.y = 7f
+        node.run(Action.moveToX(10f, 1f))
+        node.update(1f)
+        assertEquals(10f, node.x, 0.001f)
+        assertEquals(7f, node.y, 0.001f)
+    }
 }

@@ -32,6 +32,8 @@ class GameScreenModel(saves: GameSaveStore, highScores: HighScoreStore, theme: T
         scene.onGameOver = { gameOver = GameOverPresentation(session.score, session.highScore, session.isNewRecord) }
     }
 
+    fun apply(theme: Theme) = scene.apply(theme)
+
     fun restart() {
         gameOver = null
         scene.restart()

@@ -7,7 +7,6 @@ import com.eminalan.blocknova.engine.Action
 import com.eminalan.blocknova.engine.Easing
 import com.eminalan.blocknova.engine.Scene
 import com.eminalan.blocknova.engine.SpriteNode
-import com.eminalan.blocknova.engine.hex
 import com.eminalan.blocknova.game.GameBoard
 import com.eminalan.blocknova.game.GameSession
 import com.eminalan.blocknova.game.GridPoint
@@ -16,11 +15,13 @@ import com.eminalan.blocknova.services.Feedback
 import com.eminalan.blocknova.services.Haptic
 import com.eminalan.blocknova.services.SoundEffect
 import com.eminalan.blocknova.ui.effects.ClearEffects
+import com.eminalan.blocknova.ui.effects.ComboWord
 import com.eminalan.blocknova.ui.theme.BackdropNode
 import com.eminalan.blocknova.ui.theme.TextArt
 import com.eminalan.blocknova.ui.theme.Theme
+import com.eminalan.blocknova.ui.theme.TileArt
 import com.eminalan.blocknova.ui.theme.TileTextures
-import com.eminalan.blocknova.ui.theme.WHITE
+import com.eminalan.blocknova.ui.theme.tray
 
 object SceneLayer {
     const val BOARD = 1f
@@ -30,7 +31,7 @@ object SceneLayer {
     const val DRAG = 100f
 }
 
-class GameScene(private val session: GameSession, private val theme: Theme, private val feedback: Feedback) : Scene() {
+class GameScene(private val session: GameSession, private var theme: Theme, private val feedback: Feedback) : Scene() {
     var onGameOver: () -> Unit = {}
 
     /** Her geçerli hamleden sonra çağrılır. */
@@ -39,7 +40,11 @@ class GameScene(private val session: GameSession, private val theme: Theme, priv
     /** Ekran boyutuna bağlı her şey; boyut değişince baştan kurulur. */
     private class Stage(val metrics: SceneMetrics, theme: Theme) {
         val textures = TileTextures(theme, metrics.tile)
-        val backdrop = BackdropNode(theme, metrics.width, metrics.height, metrics.scoreX, metrics.scoreY)
+        val backdrop = BackdropNode(
+            theme, metrics.width, metrics.height,
+            focusX = metrics.scoreX, focusY = if (theme.id == Theme.ID.KRISTAL) metrics.boardCenterY else metrics.scoreY,
+        )
+        val tray = TileArt.tray(theme, metrics.plateWidth, metrics.plateHeight, metrics.cell)?.let(::SpriteNode)
         val board = BoardNode(metrics, textures)
         val effects = ClearEffects(theme, metrics, textures, board, backdrop)
     }
@@ -59,6 +64,14 @@ class GameScene(private val session: GameSession, private val theme: Theme, priv
         rebuild()
     }
 
+    /** Oyun sürerken tema değişebilir; tahta ve tepsi oturumdan aynen yeniden çizilir. */
+    fun apply(newTheme: Theme) {
+        if (newTheme == theme) return
+        theme = newTheme
+        stage = stage?.let { Stage(it.metrics, theme) }
+        rebuild()
+    }
+
     fun restart() {
         session.restart()
         rebuild()
@@ -74,6 +87,11 @@ class GameScene(private val session: GameSession, private val theme: Theme, priv
         stage.board.z = SceneLayer.BOARD
         stage.effects.particles.z = SceneLayer.EFFECTS
         root.addChild(stage.backdrop)
+        stage.tray?.let {
+            it.moveTo(stage.metrics.width / 2, stage.metrics.slotCenterY)
+            it.z = SceneLayer.BOARD
+            root.addChild(it)
+        }
         root.addChild(stage.board)
         root.addChild(stage.effects.particles)
         stage.board.show(Ghost.None)
@@ -243,7 +261,12 @@ class GameScene(private val session: GameSession, private val theme: Theme, priv
         val y = metrics.boardCenterY + height
 
         val word = if (outcome.didClearBoard) "TERTEMİZ!" else theme.comboWord(outcome.lines.count)
-        if (word != null) showComboWord(word, y + metrics.cell * 0.2f, metrics)
+        if (word != null) {
+            val node = ComboWord.make(word, theme, metrics.cell * 1.15f, maxWidth = metrics.width * 0.86f)
+            node.moveTo(metrics.width / 2, y + metrics.cell * 0.2f)
+            node.z = SceneLayer.POPUP + 1
+            root.addChild(node)
+        }
 
         // Çarpan, puanın neden büyüdüğünü gösterir.
         val combo = if (outcome.multiplier > 1) "KOMBO ×${outcome.multiplier}  " else ""
@@ -254,28 +277,12 @@ class GameScene(private val session: GameSession, private val theme: Theme, priv
             Action.sequence(
                 Action.group(
                     Action.scaleTo(1f, 0.14f),
-                    Action.moveBy(0f, metrics.cell * if (word == null) 0.8f else 0.3f, PRAISE_DURATION, Easing.OUT),
-                    Action.sequence(Action.wait(PRAISE_DURATION - 0.3f), Action.fadeOut(0.3f)),
+                    Action.moveBy(0f, metrics.cell * if (word == null) 0.8f else 0.3f, ComboWord.DURATION, Easing.OUT),
+                    Action.sequence(Action.wait(ComboWord.DURATION - 0.3f), Action.fadeOut(0.3f)),
                 ),
                 Action.removeFromParent(),
             ),
         )
-    }
-
-    private fun showComboWord(word: String, y: Float, metrics: SceneMetrics) {
-        val size = TextArt.fittedSize(word, theme, metrics.cell * 1.15f, metrics.width * 0.86f)
-        val node = SpriteNode(TextArt.texture(word, theme, size, listOf(WHITE, hex(0xFFE08A), hex(0xFF8A4A)), glow = hex(0xFF7A45)))
-        node.moveTo(metrics.width / 2, y)
-        node.z = SceneLayer.POPUP + 1
-        node.setScale(0.01f)
-        root.addChild(node)
-        node.run(
-            Action.sequence(
-                // Hafifçe hedefi aşıp geri oturur, sonra yavaşça büyür.
-                Action.scaleTo(1.12f, 0.22f, Easing.OUT), Action.scaleTo(1f, 0.12f, Easing.IN_OUT), Action.scaleTo(1.09f, 1f),
-            ),
-        )
-        node.run(Action.sequence(Action.wait(PRAISE_DURATION - 0.25f), Action.fadeOut(0.25f), Action.removeFromParent()))
     }
 
     private fun showBanner(text: String, metrics: SceneMetrics) {
@@ -291,14 +298,10 @@ class GameScene(private val session: GameSession, private val theme: Theme, priv
 
     private fun floatingText(text: String, size: Float, metrics: SceneMetrics): SpriteNode {
         val fitted = TextArt.fittedSize(text, theme, size, metrics.width * 0.86f)
-        val node = SpriteNode(TextArt.texture(text, theme, fitted, listOf(WHITE), glow = theme.accent))
+        val node = SpriteNode(TextArt.texture(text, theme, fitted, ComboWord.plainStyle(theme, fitted)))
         node.z = SceneLayer.POPUP
         node.setScale(0.4f)
         root.addChild(node)
         return node
-    }
-
-    private companion object {
-        const val PRAISE_DURATION = 1.35f
     }
 }

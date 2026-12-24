@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -181,7 +180,7 @@ private fun GameOverCard(result: GameOverPresentation, onReplay: () -> Unit, onH
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.62f))
+            .background(Color(theme.veil))
             // Arkadaki tahtaya dokunulmasın.
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } },
         contentAlignment = Alignment.Center,
@@ -206,7 +205,7 @@ private fun GameOverCard(result: GameOverPresentation, onReplay: () -> Unit, onH
             if (result.isNewRecord) {
                 Row(
                     Modifier
-                        .background(Color(theme.accent).copy(alpha = 0.16f), RoundedCornerShape(percent = 50))
+                        .background(Color(theme.accent).copy(alpha = 0.16f), theme.panelShape)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,

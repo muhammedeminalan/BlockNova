@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import com.eminalan.blocknova.ui.game.GameScreenModel
 import com.eminalan.blocknova.ui.home.HomeScreen
 import com.eminalan.blocknova.ui.settings.SettingsScreen
 import com.eminalan.blocknova.ui.theme.LocalTheme
+import com.eminalan.blocknova.ui.theme.Theme
 
 class MainActivity : ComponentActivity() {
     private lateinit var settings: SettingsManager
@@ -50,8 +52,9 @@ class MainActivity : ComponentActivity() {
         sounds = SoundPlayer(this, settings)
         feedback = Feedback(this, sounds, settings)
 
+        sounds.use(settings.theme)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        setContent { Root() }
+        setContent { CompositionLocalProvider(LocalTheme provides settings.theme) { Root() } }
     }
 
     override fun onStart() {
@@ -68,12 +71,12 @@ class MainActivity : ComponentActivity() {
     private fun Root() {
         val theme = LocalTheme.current
         val game = game
-        LaunchedEffect(theme) { sounds.use(theme) }
-        LaunchedEffect(game == null || isSettingsOpen) { showSystemBars(game == null || isSettingsOpen) }
+        LaunchedEffect(theme, game == null || isSettingsOpen) { showSystemBars(game == null || isSettingsOpen, theme) }
 
         when {
             isSettingsOpen -> SettingsScreen(
                 settings,
+                onSelectTheme = ::select,
                 onChange = {
                     sounds.updateMusic()
                     feedback.tap()
@@ -110,6 +113,15 @@ class MainActivity : ComponentActivity() {
         BackHandler(enabled = isSettingsOpen) { isSettingsOpen = false }
     }
 
+    private fun select(theme: Theme) {
+        if (theme == settings.theme) return
+        settings.theme = theme
+        // Tıklama yeni temanın sesiyle duyulsun.
+        sounds.use(theme)
+        feedback.tap(Haptic.MEDIUM)
+        game?.apply(theme)
+    }
+
     private fun showHome() {
         isSettingsOpen = false
         game = null
@@ -121,8 +133,11 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Oyunda gizlenir ki alttan sürüklemeye başlayınca uygulama kapanmasın. */
-    private fun showSystemBars(visible: Boolean) {
+    private fun showSystemBars(visible: Boolean, theme: Theme) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
+        // Açık renkli temada saat ve pil simgeleri koyu olmalı.
+        controller.isAppearanceLightStatusBars = theme.isLight
+        controller.isAppearanceLightNavigationBars = theme.isLight
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (visible) controller.show(WindowInsetsCompat.Type.systemBars()) else controller.hide(WindowInsetsCompat.Type.systemBars())
     }

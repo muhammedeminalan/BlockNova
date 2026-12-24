@@ -7,6 +7,7 @@ import kotlin.math.cos
 
 enum class Easing(val curve: (Float) -> Float) {
     LINEAR({ it }),
+    IN({ it * it }),
     OUT({ 1 - (1 - it) * (1 - it) }),
     IN_OUT({ (1 - cos(it * PI.toFloat())) / 2 }),
 }
@@ -41,16 +42,33 @@ fun interface Action {
             { node.moveTo(fromX + dx * it, fromY + dy * it) }
         }
 
-        fun scaleTo(scale: Float, duration: Float, easing: Easing = Easing.LINEAR) = timed(duration, easing) { node ->
+        fun moveToX(x: Float, duration: Float, easing: Easing = Easing.LINEAR) = timed(duration, easing) { node ->
+            val from = node.x
+            { node.x = mix(from, x, it) }
+        }
+
+        fun rotateTo(angle: Float, duration: Float, easing: Easing = Easing.LINEAR) = timed(duration, easing) { node ->
+            val from = node.rotation
+            { node.rotation = mix(from, angle, it) }
+        }
+
+        fun rotateBy(angle: Float, duration: Float, easing: Easing = Easing.LINEAR) = timed(duration, easing) { node ->
+            val from = node.rotation
+            { node.rotation = from + angle * it }
+        }
+
+        fun scaleTo(scale: Float, duration: Float, easing: Easing = Easing.LINEAR) = scaleTo(scale, scale, duration, easing)
+
+        fun scaleTo(x: Float, y: Float, duration: Float, easing: Easing = Easing.LINEAR) = timed(duration, easing) { node ->
             val fromX = node.scaleX
             val fromY = node.scaleY
             {
-                node.scaleX = mix(fromX, scale, it)
-                node.scaleY = mix(fromY, scale, it)
+                node.scaleX = mix(fromX, x, it)
+                node.scaleY = mix(fromY, y, it)
             }
         }
 
-        fun fadeTo(alpha: Float, duration: Float) = timed(duration) { node ->
+        fun fadeTo(alpha: Float, duration: Float, easing: Easing = Easing.LINEAR) = timed(duration, easing) { node ->
             val from = node.alpha
             { node.alpha = mix(from, alpha, it) }
         }

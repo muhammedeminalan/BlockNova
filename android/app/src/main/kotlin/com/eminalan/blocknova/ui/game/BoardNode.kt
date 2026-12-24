@@ -13,10 +13,12 @@ import com.eminalan.blocknova.game.CompletedLines
 import com.eminalan.blocknova.game.GameBoard
 import com.eminalan.blocknova.game.GridPoint
 import com.eminalan.blocknova.game.MoveOutcome
+import com.eminalan.blocknova.ui.theme.Theme
 import com.eminalan.blocknova.ui.theme.TileArt
 import com.eminalan.blocknova.ui.theme.TileTextures
 import com.eminalan.blocknova.ui.theme.between
 import kotlin.math.exp
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** Sürüklenen parçanın tahtadaki önizlemesi. */
@@ -53,7 +55,11 @@ class BoardNode(private val metrics: SceneMetrics, private val textures: TileTex
             val homeY = sprite.y
             sprite.moveTo(homeX + dx, homeY + dy)
             sprite.run(Action.moveTo(homeX, homeY, 0.08f, Easing.OUT))
-            sprite.run(Action.sequence(Action.scaleTo(1.16f, 0.09f), Action.scaleTo(1f, 0.13f)))
+            if (textures.theme.id == Theme.ID.JOLE) {
+                jiggle(sprite, strength = 0.2f)
+            } else {
+                sprite.run(Action.sequence(Action.scaleTo(1.16f, 0.09f), Action.scaleTo(1f, 0.13f)), BOUNCE)
+            }
         }
     }
 
@@ -89,6 +95,22 @@ class BoardNode(private val metrics: SceneMetrics, private val textures: TileTex
             ),
             key = "shake",
         )
+    }
+
+    /** Patlayan bloğun komşuları sallanır. */
+    fun wobble(point: GridPoint) {
+        for (row in -1..1) for (col in -1..1) tiles[point + GridPoint(row, col)]?.let { jiggle(it, strength = 0.14f) }
+    }
+
+    private fun jiggle(sprite: SpriteNode, strength: Float) {
+        val duration = 0.6f
+        val shake = Action.custom(duration) { node, elapsed ->
+            val left = 1 - elapsed / duration
+            val stretch = sin(left * 16) * left * strength
+            node.scaleX = 1 + stretch
+            node.scaleY = 1 - stretch
+        }
+        sprite.run(Action.sequence(shake, Action.scaleTo(1f, 0f)), BOUNCE)
     }
 
     fun show(newGhost: Ghost) {
@@ -133,6 +155,10 @@ class BoardNode(private val metrics: SceneMetrics, private val textures: TileTex
         sprite.z = 3f
         content.addChild(sprite)
         ghostSprites += sprite
+    }
+
+    private companion object {
+        const val BOUNCE = "bounce"
     }
 }
 

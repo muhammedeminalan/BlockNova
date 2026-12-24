@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -46,6 +48,10 @@ object Drawing {
         points.forEachIndexed { index, (x, y) -> if (index == 0) moveTo(x, y) else lineTo(x, y) }
         close()
     }
+
+    fun path(build: Path.() -> Unit): Path = Path().apply(build)
+
+    fun rect(x: Float, y: Float, width: Float, height: Float): Path = path { addRect(x, y, x + width, y + height, Path.Direction.CW) }
 
     fun roundedRect(x: Float, y: Float, width: Float, height: Float, radius: Float): Path = Path().apply {
         addRoundRect(RectF(x, y, x + width, y + height), radius, radius, Path.Direction.CW)
@@ -87,6 +93,35 @@ fun Canvas.stroke(path: Path, color: Int, width: Float) {
     paint.strokeCap = Paint.Cap.ROUND
     drawPath(path, paint)
 }
+
+/** `clipPath` kenarları tırtıklı bırakır; burada kenar yumuşatılır. */
+fun Canvas.clipped(path: Path, body: () -> Unit) {
+    val layer = saveLayer(null, null)
+    body()
+    val outside = Path(path).apply { toggleInverseFillType() }
+    drawPath(outside, Paint(Paint.ANTI_ALIAS_FLAG).also { it.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+    restoreToCount(layer)
+}
+
+/** Başlangıç noktasını taşıyıp döndürerek çizer; açı radyandır. */
+fun Canvas.at(x: Float, y: Float, angle: Float = 0f, body: () -> Unit) {
+    save()
+    translate(x, y)
+    rotate(angle * 180f / PI.toFloat())
+    body()
+    restore()
+}
+
+/** Merkezi (x, y) olan elips. */
+fun Canvas.oval(x: Float, y: Float, a: Float, b: Float, color: Int, angle: Float = 0f) =
+    at(x, y, angle) { fill(Drawing.oval(-a, -b, a * 2, b * 2), color) }
+
+fun Canvas.dot(x: Float, y: Float, radius: Float, color: Int) = oval(x, y, radius, radius, color)
+
+fun Canvas.polygon(color: Int, vararg points: Pair<Number, Number>) =
+    fill(Drawing.polygon(points.map { it.first.toFloat() to it.second.toFloat() }), color)
+
+fun Canvas.rect(x: Float, y: Float, width: Float, height: Float, color: Int) = fill(Drawing.rect(x, y, width, height), color)
 
 // Renkler
 

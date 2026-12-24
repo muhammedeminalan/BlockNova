@@ -5,6 +5,7 @@ package com.eminalan.blocknova.engine
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
@@ -117,6 +118,10 @@ class SpriteNode(var texture: Texture?, width: Float, height: Float) : Node() {
     var width = width
     var height = height
 
+    /** Düğümün konumuna gelen ve çevresinde döndüğü nokta; (0, 0) sol alt köşedir. */
+    var anchorX = 0.5f
+    var anchorY = 0.5f
+
     /** Işık gibi toplanarak çizilir. */
     var isAdditive = false
 
@@ -130,17 +135,18 @@ class SpriteNode(var texture: Texture?, width: Float, height: Float) : Node() {
 
     override fun drawSelf(canvas: Canvas, opacity: Float) {
         val bitmap = texture?.bitmap
-        area.set(-width / 2, -height / 2, width / 2, height / 2)
         paint.xfermode = if (isAdditive) additive else null
         if (bitmap == null) {
             paint.colorFilter = null
             paint.color = color ?: return
             paint.alpha = (opacity * 255).roundToInt().coerceIn(0, 255)
+            area.set(-width * anchorX, -height * anchorY, width * (1 - anchorX), height * (1 - anchorY))
             canvas.drawRect(area, paint)
         } else {
             paint.colorFilter = tint
             paint.alpha = (opacity * 255).roundToInt().coerceIn(0, 255)
             // Sahne y yukarı çizilir, bit eşlem y aşağıdır.
+            area.set(-width * anchorX, -height * (1 - anchorY), width * (1 - anchorX), height * anchorY)
             canvas.scale(1f, -1f)
             canvas.drawBitmap(bitmap, null, area, paint)
             canvas.scale(1f, -1f)
@@ -152,5 +158,12 @@ class SpriteNode(var texture: Texture?, width: Float, height: Float) : Node() {
         val paint by lazy { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
         val area by lazy { RectF() }
         val additive by lazy { PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    }
+}
+
+/** Çocuklarını `path` ile kırpar; yol da y yukarı çizilir. Kırpılacak çocukların `z` değeri eksi olmamalıdır. */
+class CropNode(private val path: Path) : Node() {
+    override fun drawSelf(canvas: Canvas, opacity: Float) {
+        canvas.clipPath(path)
     }
 }

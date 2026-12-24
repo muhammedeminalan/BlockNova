@@ -34,6 +34,10 @@ data class SceneMetrics(val width: Float, val height: Float, val insetTop: Float
     val slotHeight = trayHeight * 0.78f
     val slotCenterY = insetBottom + trayHeight / 2
 
+    /** Parçaların altındaki plaka. */
+    val plateWidth = boardSide + cell * 20 / 44
+    val plateHeight = trayHeight * 0.9f
+
     fun slotCenterX(slot: Int): Float = width / 2 + (slot - (GameSession.TRAY_SIZE - 1) / 2f) * slotWidth
 
     fun slotAt(x: Float, y: Float): Int? = (0 until GameSession.TRAY_SIZE).firstOrNull {

@@ -37,14 +37,27 @@ class SoundPlayer(context: Context, private val settings: SettingsManager) {
     private var music: MediaPlayer? = null
     private var musicVolume = 0f
 
+    /** Yüklenmesi beklenen ses; tema değişince ilk tıklama kaybolmasın. */
+    private var pending: Int? = null
+
+    init {
+        pool.setOnLoadCompleteListener { _, sample, _ ->
+            handler.post {
+                if (sample == pending) start(sample)
+            }
+        }
+    }
+
     private var isActive = false
 
     fun use(theme: Theme) {
         handler.post {
             effects.values.forEach(pool::unload)
+            pending = null
             effects = SoundEffect.entries.mapNotNull { effect ->
                 open("${theme.id.key}-${effect.key}.wav") { pool.load(it, 1) }?.let { effect to it }
             }.toMap()
+            val wasPlaying = music?.isPlaying == true
             music?.release()
             music = open("${theme.id.key}-music.wav") { file ->
                 MediaPlayer().apply {
@@ -54,13 +67,20 @@ class SoundPlayer(context: Context, private val settings: SettingsManager) {
                     prepare()
                 }
             }
+            // `updateMusic` az önce susturduğumuz müziği oyuncununki sanabilir; süren müzik burada sürdürülür.
+            if (wasPlaying) startMusic()
         }
         updateMusic()
     }
 
     fun play(effect: SoundEffect) {
         if (!settings.isSoundEnabled) return
-        handler.post { effects[effect]?.let { pool.play(it, EFFECT_VOLUME, EFFECT_VOLUME, 1, 0, 1f) } }
+        handler.post { effects[effect]?.let(::start) }
+    }
+
+    private fun start(sample: Int) {
+        val isLoaded = pool.play(sample, EFFECT_VOLUME, EFFECT_VOLUME, 1, 0, 1f) != 0
+        pending = if (isLoaded) null else sample
     }
 
     fun setActive(active: Boolean) {
@@ -77,12 +97,18 @@ class SoundPlayer(context: Context, private val settings: SettingsManager) {
             if (!wanted) {
                 if (music.isPlaying) music.pause()
             } else if (!music.isPlaying && !audio.isMusicActive) {
-                musicVolume = 0f
-                music.setVolume(0f, 0f)
-                music.start()
-                handler.post(fadeIn)
+                startMusic()
             }
         }
+    }
+
+    private fun startMusic() {
+        val music = music ?: return
+        handler.removeCallbacks(fadeIn)
+        musicVolume = 0f
+        music.setVolume(0f, 0f)
+        music.start()
+        handler.post(fadeIn)
     }
 
     private val fadeIn = object : Runnable {

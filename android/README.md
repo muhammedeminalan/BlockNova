@@ -19,4 +19,4 @@ Kotlin + Jetpack Compose. En düşük Android 8.0 (API 26). Bu klasörü Android
 ./gradlew :game:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Henüz yok: diğer altı tema, liderlik tablosu, canla devam etme, düello, meydan okuma.
+Henüz yok: liderlik tablosu, canla devam etme, düello, meydan okuma.

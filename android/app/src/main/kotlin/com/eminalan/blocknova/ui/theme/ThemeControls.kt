@@ -2,18 +2,15 @@
 
 package com.eminalan.blocknova.ui.theme
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -21,14 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -48,7 +40,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eminalan.blocknova.R
-import com.eminalan.blocknova.engine.hex
 import java.text.NumberFormat
 
 /** Boylar dp gibi davranır: oyun ekranı sabit ölçülüdür, büyük yazı ayarı skoru tahtanın üstüne taşırırdı. */
@@ -99,42 +90,6 @@ fun GameLogo(modifier: Modifier = Modifier, size: Float = 46f) {
     }
 }
 
-@Composable
-fun PrimaryButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, fontSize: Float = 25f) {
-    val theme = LocalTheme.current
-    val interaction = remember { MutableInteractionSource() }
-    val isPressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed) 0.97f else 1f, label = "press")
-    val shape = RoundedCornerShape(percent = 50)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .height((fontSize * 2.7f).dp)
-            .drawBehind {
-                // Düğmenin çevresine yayılan turuncu ışıma.
-                val reach = 26.dp.toPx()
-                val glow = Color(hex(0xFF7A45))
-                val steps = 14
-                repeat(steps) { step ->
-                    val outset = reach * (1 - step / steps.toFloat())
-                    drawRoundRect(
-                        glow.copy(alpha = 0.035f),
-                        topLeft = Offset(-outset, -outset),
-                        size = androidx.compose.ui.geometry.Size(size.width + outset * 2, size.height + outset * 2),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + outset),
-                    )
-                }
-            }
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(0xFFD66B, 0xFF7A45, 0xFF4F86).map { Color(hex(it)) }))
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        ThemedText(title, fontSize, theme.buttonInk, Modifier.padding(horizontal = 14.dp))
-    }
-}
-
 /** Yalnızca simgeden oluşan yuvarlak düğme. Dokunma alanı en az 48 dp'dir. */
 @Composable
 fun IconButton(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, diameter: Dp = 38.dp) {
@@ -147,7 +102,7 @@ fun IconButton(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(diameter).background(Color(theme.panel), RoundedCornerShape(percent = 50)),
+            Modifier.size(diameter).background(Color(theme.panel), theme.panelShape),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -173,7 +128,7 @@ fun RecordPill(score: Int, modifier: Modifier = Modifier, fontSize: Float = 14f)
     Row(
         modifier
             .height((fontSize * 1.2f + 20).dp)
-            .background(Color(theme.panel), RoundedCornerShape(percent = 50))
+            .background(Color(theme.panel), theme.panelShape)
             .padding(horizontal = fontSize.dp)
             .clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -187,7 +142,7 @@ fun RecordPill(score: Int, modifier: Modifier = Modifier, fontSize: Float = 14f)
 /** Kartların zemini: temanın rengi ve çerçevesi. */
 fun Modifier.cardBackground(theme: Theme): Modifier {
     val shape = RoundedCornerShape(theme.cardRadius.dp)
-    return background(Brush.verticalGradient(theme.card.map { Color(it) }), shape).border(2.dp, Color(theme.cardBorder), shape)
+    return background(Brush.verticalGradient(theme.card.map { Color(it) }), shape).border(if (theme.isLight) 6.dp else 2.dp, Color(theme.cardBorder), shape)
 }
 
 /** Tema bloklarını Compose içinde gösterir. */
