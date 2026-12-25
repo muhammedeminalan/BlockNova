@@ -124,6 +124,26 @@ struct PurchaseServiceTests {
         #expect(condition())
     }
 
+    /// Dinleyiciyle çalışan test, işlemi kapanmadan bitmemeli. Mağaza numaraları her testte baştan başlar;
+    /// geç kalan `finish` sonraki testin aynı numaralı ödemesini kapatırdı.
+    private func whileListening(_ service: PurchaseService, _ body: () async throws -> Void) async throws {
+        let listener = Task { await service.listen() }
+        defer { listener.cancel() }
+        try await body()
+        for _ in 0..<100 {
+            guard await hasUnfinishedTransaction() else { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(await !hasUnfinishedTransaction())
+        listener.cancel()
+        await listener.value
+    }
+
+    private func hasUnfinishedTransaction() async -> Bool {
+        for await _ in Transaction.unfinished { return true }
+        return false
+    }
+
     @Test func storeStartsEmpty() {
         #expect(store.allTransactions().isEmpty)
     }
@@ -156,22 +176,21 @@ struct PurchaseServiceTests {
     @Test(.enabled(if: isStoreReady, firstInstall)) func parentApprovalArrivesLater() async throws {
         store.askToBuyEnabled = true
         let service = try await makeService()
-        let listener = Task { await service.listen() }
-        defer { listener.cancel() }
-        #expect(await service.buy(.single, quantity: 1) == .pending)
-        #expect(lives.available == 0)
+        try await whileListening(service) {
+            #expect(await service.buy(.single, quantity: 1) == .pending)
+            #expect(lives.available == 0)
 
-        let waiting = try #require(store.allTransactions().first)
-        try store.approveAskToBuyTransaction(identifier: waiting.identifier)
-        try await waitUntil { lives.available == 1 }
+            let waiting = try #require(store.allTransactions().first)
+            try store.approveAskToBuyTransaction(identifier: waiting.identifier)
+            try await waitUntil { lives.available == 1 }
+        }
     }
 
     /// Uygulama, ödemeden sonra hak yazılmadan kapandı.
     @Test(.enabled(if: isStoreReady, firstInstall)) func unfinishedPurchaseIsDeliveredAtLaunch() async throws {
         _ = try await store.buyProduct(identifier: LifePack.single.rawValue)
-        let service = PurchaseService(lives: lives)
-        let listener = Task { await service.listen() }
-        defer { listener.cancel() }
-        try await waitUntil { lives.available == 1 }
+        try await whileListening(PurchaseService(lives: lives)) {
+            try await waitUntil { lives.available == 1 }
+        }
     }
 }
