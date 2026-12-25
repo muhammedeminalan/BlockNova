@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.eminalan.blocknova.engine.Drawing
 import com.eminalan.blocknova.game.GameSaveStore
 import com.eminalan.blocknova.game.HighScoreStore
+import com.eminalan.blocknova.game.duel.DuelHistoryStore
 import com.eminalan.blocknova.services.DuelSocket
 import com.eminalan.blocknova.services.Feedback
 import com.eminalan.blocknova.services.Haptic
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var settings: SettingsManager
     private lateinit var saves: GameSaveStore
     private lateinit var highScores: HighScoreStore
+    private lateinit var duelHistory: DuelHistoryStore
     private lateinit var sounds: SoundPlayer
     private lateinit var feedback: Feedback
 
@@ -53,6 +55,7 @@ class MainActivity : ComponentActivity() {
         settings = SettingsManager(store)
         saves = GameSaveStore(store)
         highScores = HighScoreStore(store)
+        duelHistory = DuelHistoryStore(store)
         sounds = SoundPlayer(this, settings)
         feedback = Feedback(this, sounds, settings)
 
@@ -140,7 +143,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openDuel(theme: Theme) {
         feedback.tap()
-        duel = DuelScreenModel(settings, DuelSocket(BuildConfig.DUEL_URL), theme, feedback)
+        duel = DuelScreenModel(settings, DuelSocket(BuildConfig.DUEL_URL), theme, feedback, duelHistory)
     }
 
     private fun openSettings() {

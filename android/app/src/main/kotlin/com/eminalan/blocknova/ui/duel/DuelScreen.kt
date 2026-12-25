@@ -92,6 +92,7 @@ fun DuelFlow(model: DuelScreenModel, onTap: () -> Unit, onExit: () -> Unit) {
         onDispose { view.keepScreenOn = false }
     }
 
+    var showsHistory by remember { mutableStateOf(false) }
     val state = model.state
     val scene = model.scene
     val exit = {
@@ -100,9 +101,10 @@ fun DuelFlow(model: DuelScreenModel, onTap: () -> Unit, onExit: () -> Unit) {
         onExit()
     }
     when {
+        state == null && showsHistory -> DuelHistoryScreen(model.history, onTap, onClose = { onTap(); showsHistory = false })
         state == null -> {
             BackHandler(onBack = onExit)
-            DuelLobbyScreen(model, onClose = { onTap(); onExit() })
+            DuelLobbyScreen(model, onOpenHistory = { onTap(); showsHistory = true }, onClose = { onTap(); onExit() })
         }
         scene == null -> {
             val cancel = {
@@ -293,7 +295,7 @@ private fun ScoreColumn(name: String, score: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(content: @Composable ColumnScope.() -> Unit) {
     val theme = LocalTheme.current
     Box(
         Modifier
@@ -313,12 +315,12 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun CardTitle(text: String) {
+internal fun CardTitle(text: String) {
     ThemedText(text, 21f, LocalTheme.current.ink, Modifier.semantics { heading() }, maxLines = 2)
 }
 
 @Composable
-private fun CardNote(text: String) {
+internal fun CardNote(text: String) {
     ThemedText(text, 15f, LocalTheme.current.soft, weight = Theme.TextWeight.BODY, maxLines = 4)
 }
 

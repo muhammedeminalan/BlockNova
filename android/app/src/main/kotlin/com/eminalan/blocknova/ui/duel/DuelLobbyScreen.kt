@@ -4,6 +4,8 @@ package com.eminalan.blocknova.ui.duel
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -34,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -60,7 +64,7 @@ import com.eminalan.blocknova.ui.theme.ThemedText
 private const val MAX_NAME_LENGTH = 20
 
 @Composable
-fun DuelLobbyScreen(model: DuelScreenModel, onClose: () -> Unit) {
+fun DuelLobbyScreen(model: DuelScreenModel, onOpenHistory: () -> Unit, onClose: () -> Unit) {
     val theme = LocalTheme.current
     val focus = LocalFocusManager.current
 
@@ -70,9 +74,21 @@ fun DuelLobbyScreen(model: DuelScreenModel, onClose: () -> Unit) {
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemedText(stringResource(R.string.duel), 32f, theme.ink, Modifier.semantics { heading() })
                 Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .background(Color(theme.panel), theme.panelShape)
+                        .clickable(
+                            remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onOpenHistory,
+                        )
+                        .height(44.dp)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ThemedText(stringResource(R.string.history), 15f, theme.ink, weight = Theme.TextWeight.BODY)
+                }
                 IconButton(R.drawable.ic_close, stringResource(R.string.close), onClose, diameter = 44.dp)
             }
             ThemedText(

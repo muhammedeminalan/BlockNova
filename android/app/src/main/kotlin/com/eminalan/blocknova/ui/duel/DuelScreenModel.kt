@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.eminalan.blocknova.game.GameSession
 import com.eminalan.blocknova.game.duel.DuelConnector
+import com.eminalan.blocknova.game.duel.DuelHistoryStore
 import com.eminalan.blocknova.game.duel.DuelMatch
 import com.eminalan.blocknova.game.duel.DuelResult
 import com.eminalan.blocknova.services.Feedback
@@ -39,6 +40,7 @@ class DuelScreenModel(
     private val connector: DuelConnector,
     private val theme: Theme,
     private val feedback: Feedback,
+    val history: DuelHistoryStore,
 ) {
     private var match: DuelMatch? = null
     private var isJoining = false
@@ -74,6 +76,7 @@ class DuelScreenModel(
         // elapsedRealtime telefon uyurken de işler; süre durdurulamaz.
         val match = DuelMatch(playerName.trim(), code, connector, SystemClock::elapsedRealtime)
         this.match = match
+        match.onFinish = { history.add(it, match.opponentName, System.currentTimeMillis()) }
         match.onChange = { if (this.match === match) update(match) }
         update(match)
         match.start()

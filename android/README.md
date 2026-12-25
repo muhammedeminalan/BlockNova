@@ -12,7 +12,7 @@ Kotlin + Jetpack Compose. En düşük Android 8.0 (API 26). Bu klasörü Android
 - Hamle, animasyondan **önce** `GameSession.place` içinde baştan sona çözülür; sahne yalnızca sonucu canlandırır.
 - Puan, şekil ya da dağıtım kuralı değişirse iOS'takiyle (`BlockNova/Game`) birlikte değişmeli. Düello kurallarını `contracts/duel/v1` örnekleri denetler.
 - Sesler kopyalanmaz, `BlockNova/Resources/Sounds` klasöründen alınır.
-- `BlockShapeType` adları ve `GameSaveStore` / `HighScoreStore` anahtarları değişmez: oyuncuların kayıtları bunlara bağlı.
+- `BlockShapeType` adları ve `GameSaveStore` / `HighScoreStore` / `DuelHistoryStore` anahtarları değişmez: oyuncuların kayıtları bunlara bağlı.
 - İmza anahtarı repoya eklenmez.
 
 ```bash
@@ -47,6 +47,7 @@ Render'ın ücretsiz sunucusu 15 dakika boş kalınca uyur; ilk bağlantı bir d
 | `Storage.kt` | Yarım oyunun ve rekorun kaydı |
 | `duel/DuelMatch.kt` | **Düellonun akışı:** oda, geri sayım, kopma, geri dönme, sonuç |
 | `duel/DuelMessages.kt` | Sunucuyla konuşulan JSON mesajları |
+| `duel/DuelHistory.kt` | Son 500 düellonun kaydı. Yalnızca telefonda durur |
 
 **`app/`: ekranlar ve telefon**
 
@@ -61,6 +62,7 @@ Render'ın ücretsiz sunucusu 15 dakika boş kalınca uyur; ilk bağlantı bir d
 | `ui/game/` diğerleri | `GameScreen` (skor, bitiş kartı), `GameScreenModel` (durum), `BoardNode` (tahta çizimi), `SceneMetrics` (ölçüler) |
 | `ui/duel/DuelLobbyScreen.kt` | Ad, *Oda kur*, *Koda katıl* ve bekleme ekranı |
 | `ui/duel/DuelScreen.kt` | Maç ekranı: iki skor, süre, geri sayım, sonuç |
+| `ui/duel/DuelHistoryScreen.kt` | Geçmiş düellolar: toplamlar, maç listesi, silme |
 | `ui/duel/DuelScreenModel.kt` | `DuelMatch` ile ekranlar arasındaki köprü |
 | `ui/theme`, `ui/effects` | Yedi temanın renkleri, blokları ve patlama efektleri |
 | `src/debug/AndroidManifest.xml` | Deneme sürümü bilgisayardaki sunucuya şifresiz bağlanabilsin diye |
