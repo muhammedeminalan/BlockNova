@@ -9,6 +9,7 @@ final class SettingsManager {
     private static let soundKey = "isSoundEnabled"
     private static let musicKey = "isMusicEnabled"
     private static let hapticKey = "isHapticEnabled"
+    private static let playerNameKey = "playerName"
 
     var theme: Theme {
         didSet { defaults.set(theme.id.rawValue, forKey: Self.themeKey) }
@@ -26,6 +27,11 @@ final class SettingsManager {
         didSet { defaults.set(isHapticEnabled, forKey: Self.hapticKey) }
     }
 
+    /// Oda kodlu düelloda rakibin gördüğü ad. Boşsa sunucu "Oyuncu" der.
+    var playerName: String {
+        didSet { defaults.set(playerName, forKey: Self.playerNameKey) }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -34,6 +40,7 @@ final class SettingsManager {
         isSoundEnabled = defaults.bool(forKey: Self.soundKey)
         isMusicEnabled = defaults.bool(forKey: Self.musicKey)
         isHapticEnabled = defaults.bool(forKey: Self.hapticKey)
+        playerName = defaults.string(forKey: Self.playerNameKey) ?? ""
         // Seçim yoksa ya da kayıtlı tema artık yoksa Nova.
         theme = Theme.with(defaults.string(forKey: Self.themeKey).flatMap(Theme.ID.init) ?? .nova)
     }

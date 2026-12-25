@@ -7,8 +7,7 @@ struct HomeView: View {
     let onPlay: () -> Void
     /// Liderlik tablosu açılamadıysa false döner.
     let onOpenLeaderboard: () -> Bool
-    /// Giriş yoksa false döner.
-    let onOpenFriends: () -> Bool
+    let onOpenFriends: () -> Void
     let onOpenSettings: () -> Void
     let onOpenLives: () -> Void
 
@@ -41,7 +40,7 @@ struct HomeView: View {
 
                 HStack(spacing: 36) {
                     RoundButton(title: "Liderlik", symbol: "trophy.fill") { showsSignInHint = !onOpenLeaderboard() }
-                    RoundButton(title: "Arkadaşlar", symbol: "person.2.fill") { showsSignInHint = !onOpenFriends() }
+                    RoundButton(title: "Arkadaşlar", symbol: "person.2.fill", action: onOpenFriends)
                     RoundButton(title: "Ayarlar", symbol: "gearshape.fill", action: onOpenSettings)
                 }
                 .padding(.bottom, 20)
@@ -57,7 +56,7 @@ struct HomeView: View {
         .alert("Game Center'a giriş yapılmamış", isPresented: $showsSignInHint) {
             Button("Tamam", role: .cancel) {}
         } message: {
-            Text("Liderlik tablosu ve arkadaşlarınla oynamak için iPhone Ayarları > Game Center bölümünden giriş yap.")
+            Text("Liderlik tablosu için iPhone Ayarları > Game Center bölümünden giriş yap.")
         }
     }
 }
@@ -87,15 +86,15 @@ private struct RoundButton: View {
 }
 
 #Preview("Nova") {
-    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {}, onOpenLives: {})
+    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: {}, onOpenSettings: {}, onOpenLives: {})
 }
 
 #Preview("Jöle") {
-    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {}, onOpenLives: {})
+    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: {}, onOpenSettings: {}, onOpenLives: {})
         .environment(\.theme, .jole)
 }
 
 #Preview("Kristal") {
-    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: { false }, onOpenSettings: {}, onOpenLives: {})
+    HomeView(highScore: 12_480, lives: 3, onPlay: {}, onOpenLeaderboard: { false }, onOpenFriends: {}, onOpenSettings: {}, onOpenLives: {})
         .environment(\.theme, .kristal)
 }

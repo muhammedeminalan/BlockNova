@@ -17,10 +17,15 @@ struct RootView: View {
             }
             .sheet(isPresented: $router.isFriendsPresented) {
                 FriendsView(
+                    isSignedIn: router.services.gameCenter.isSignedIn,
                     hasActiveChallenge: ChallengeService.isSupported ? router.services.challenges.hasActiveChallenge : nil,
                     onInvite: {
                         TapFeedback.play(.medium)
                         return router.services.matchmaking.showInviter()
+                    },
+                    onOpenRooms: {
+                        TapFeedback.play(.medium)
+                        router.showRoomDuel()
                     },
                     onCreateChallenge: {
                         TapFeedback.play(.medium)
@@ -97,6 +102,8 @@ struct RootView: View {
         case .duel(let match):
             DuelView(match: match, onReturnToHome: router.showHome)
                 .id(ObjectIdentifier(match))
+        case .room(let model):
+            RoomDuelView(model: model, onReturnToHome: router.showHome)
         }
     }
 
@@ -106,11 +113,9 @@ struct RootView: View {
         return canBuy || services.lives.available > 0 ? services.lives.available : nil
     }
 
-    private func openFriends() -> Bool {
+    private func openFriends() {
         TapFeedback.play()
-        guard router.services.gameCenter.isSignedIn else { return false }
         router.isFriendsPresented = true
-        return true
     }
 
     private func openSettings() {

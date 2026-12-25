@@ -63,7 +63,16 @@
 - [ ] Rematch starts when both tap `Tekrar oyna`, with the board visible.
 - [ ] Wi-Fi vs cellular works.
 - [ ] Solo save and high score are unchanged after a duel.
-- [ ] iOS 18-25: Friends page shows only the duel.
+- [ ] iOS 18-25: Friends page shows the two duels, without the challenge.
+
+## Friends: Room code duel (iPhone + iPhone, iPhone + Android)
+- [ ] Works while signed out of Game Center.
+- [ ] The code sent from the share sheet joins the room, also when pasted with spaces.
+- [ ] The match waits while the room owner is in another app and starts when they return.
+- [ ] Both phones show the same pieces and the same result; rematch starts when both ask.
+- [ ] Airplane mode for under 10 s: no move is lost. Longer: the other player wins.
+- [ ] First connection after 15 idle minutes succeeds (the free server is asleep).
+- [ ] A wrong code shows an error and keeps the typed code.
 
 ## Regression / Stability
 - [ ] No duplicated animations after repeated Home <-> Game navigation.

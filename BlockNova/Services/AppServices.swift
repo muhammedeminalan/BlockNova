@@ -11,18 +11,22 @@ final class AppServices {
     let scores: any ScoreSubmitting
     let lives: LifeLedger
     let purchases: any LifePurchasing
+    /// Oda kodlu düellonun sunucusu.
+    let rooms: any RoomConnector
 
-    /// `scores` ve `purchases` testte sahteleriyle değiştirilir.
+    /// `scores`, `purchases` ve `rooms` testte sahteleriyle değiştirilir.
     init(
         saves: GameSaveStore = GameSaveStore(),
         highScores: HighScoreStore = HighScoreStore(),
         scores: (any ScoreSubmitting)? = nil,
         lives: LifeLedger = LifeLedger(),
-        purchases: (any LifePurchasing)? = nil
+        purchases: (any LifePurchasing)? = nil,
+        rooms: (any RoomConnector)? = nil
     ) {
         self.saves = saves
         self.highScores = highScores
         self.lives = lives
+        self.rooms = rooms ?? RoomSocket()
         self.purchases = purchases ?? PurchaseService(lives: lives)
         let gameCenter = GameCenterService(highScores: highScores)
         self.gameCenter = gameCenter

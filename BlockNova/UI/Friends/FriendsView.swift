@@ -1,21 +1,34 @@
 import SwiftUI
 
 struct FriendsView: View {
+    private enum Problem {
+        case signedOut, restricted
+    }
+
+    /// Oda kodlu düello Game Center girişi istemez; diğerleri ister.
+    let isSignedIn: Bool
     /// nil: bu iOS sürümünde meydan okuma yok.
     let hasActiveChallenge: Bool?
     /// Hesapta çok oyunculu oyunlar kapalıysa false döner.
     let onInvite: () -> Bool
+    let onOpenRooms: () -> Void
     let onCreateChallenge: () -> Void
     let onPlayChallenge: () -> Void
 
     @Environment(\.theme) private var theme
-    @State private var showsRestriction = false
+    @State private var problem: Problem?
 
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
                 section("1v1 Düello", "Aynı anda, aynı parçalarla 2 dakika. Yüksek skor kazanır.") {
-                    PrimaryButton(title: "Arkadaşını davet et", fontSize: 20) { showsRestriction = !onInvite() }
+                    PrimaryButton(title: "Arkadaşını davet et", fontSize: 20) {
+                        guard isSignedIn else { return problem = .signedOut }
+                        if !onInvite() { problem = .restricted }
+                    }
+                }
+                section("Kodla Düello", "Oda kur, kodu gönder. iPhone ve Android birbirine karşı oynar.") {
+                    PrimaryButton(title: "Oda kur ya da katıl", fontSize: 20, action: onOpenRooms)
                 }
                 if let hasActiveChallenge {
                     section("Meydan Okuma", "Arkadaşlarını seç, süreyi belirle. Herkes istediği zaman oynar.") {
@@ -28,14 +41,23 @@ struct FriendsView: View {
             .padding(.top, 12)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents(hasActiveChallenge == nil ? [.medium] : [.fraction(0.72), .large])
+        .presentationDetents(hasActiveChallenge == nil ? [.fraction(0.6), .large] : [.fraction(0.9)])
         .presentationDragIndicator(.visible)
         .presentationBackground { ThemeGradient(theme: theme) }
-        .alert("Çok oyunculu oyunlar kapalı", isPresented: $showsRestriction) {
+        .alert("Game Center'a giriş yapılmamış", isPresented: isShowing(.signedOut)) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("Davet ve meydan okuma için iPhone Ayarları > Game Center bölümünden giriş yap. Kodla düello girişsiz de oynanır.")
+        }
+        .alert("Çok oyunculu oyunlar kapalı", isPresented: isShowing(.restricted)) {
             Button("Tamam", role: .cancel) {}
         } message: {
             Text("Bu iPhone'daki Ekran Süresi ya da Game Center ayarları arkadaşlarla oynamaya izin vermiyor.")
         }
+    }
+
+    private func isShowing(_ shown: Problem) -> Binding<Bool> {
+        Binding { problem == shown } set: { if !$0 { problem = nil } }
     }
 
     private func section(_ title: String, _ detail: String, @ViewBuilder content: () -> some View) -> some View {
@@ -52,7 +74,9 @@ struct FriendsView: View {
 
     @ViewBuilder
     private func challengeButtons(isActive: Bool) -> some View {
-        PrimaryButton(title: "Meydan oku", fontSize: 20, action: onCreateChallenge)
+        PrimaryButton(title: "Meydan oku", fontSize: 20) {
+            if isSignedIn { onCreateChallenge() } else { problem = .signedOut }
+        }
 
         Button(action: onPlayChallenge) {
             Text("Sıramı oyna")
@@ -75,10 +99,10 @@ struct FriendsView: View {
 }
 
 #Preview("Nova") {
-    FriendsView(hasActiveChallenge: true, onInvite: { true }, onCreateChallenge: {}, onPlayChallenge: {})
+    FriendsView(isSignedIn: true, hasActiveChallenge: true, onInvite: { true }, onOpenRooms: {}, onCreateChallenge: {}, onPlayChallenge: {})
 }
 
 #Preview("iOS 26 öncesi") {
-    FriendsView(hasActiveChallenge: nil, onInvite: { false }, onCreateChallenge: {}, onPlayChallenge: {})
+    FriendsView(isSignedIn: false, hasActiveChallenge: nil, onInvite: { false }, onOpenRooms: {}, onCreateChallenge: {}, onPlayChallenge: {})
         .environment(\.theme, .jole)
 }
