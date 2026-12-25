@@ -306,6 +306,48 @@ class DuelMatchTest {
         assertFalse(match.canRematch)
     }
 
+    /** Kopup dönünce sunucu sonucu yeniden yollar; geçmişe iki kez yazılmamalı. */
+    @Test
+    fun eachRoundIsReportedOnce() {
+        val match = playing()
+        val results = mutableListOf<DuelResult>()
+        match.onFinish = { results += it }
+        val lost = """{"type":"result","outcome":"lost","score":5,"opponentScore":10,"reason":"score"}"""
+        receive(lost)
+        receive(lost)
+        assertEquals(listOf(DuelResult(DuelResult.Outcome.LOST, 5, 10, "score")), results)
+
+        receive(startMessage(round = 2))
+        receive(lost)
+        assertEquals(2, results.size)
+        match.leave()
+        assertEquals(2, results.size)
+    }
+
+    @Test
+    fun leavingMidGameIsReportedAsALoss() {
+        val match = playing()
+        val results = mutableListOf<DuelResult>()
+        match.onFinish = { results += it }
+        match.play(col = 0)
+        receive("""{"type":"progress","score":900,"board":"8000000000000001"}""")
+        val score = assertNotNull(match.session).score
+        match.leave()
+        assertEquals(listOf(DuelResult(DuelResult.Outcome.LOST, score, 900, DuelResult.YOU_LEFT)), results)
+    }
+
+    /** Geri sayımda çıkınca oda kapanır; kimse kazanmaz. */
+    @Test
+    fun leavingBeforeTheGameStartsIsNotReported() {
+        val match = match()
+        val results = mutableListOf<DuelResult>()
+        match.onFinish = { results += it }
+        receive(room)
+        receive(startMessage())
+        match.leave()
+        assertTrue(results.isEmpty())
+    }
+
     @Test
     fun leavingTellsTheServer() {
         val match = playing()

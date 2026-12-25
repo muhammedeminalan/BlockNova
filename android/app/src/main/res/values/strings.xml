@@ -61,6 +61,25 @@
     <string name="keep_playing">Devam et</string>
     <string name="leave">Çık</string>
 
+    <!-- Düello geçmişi -->
+    <string name="history">Geçmiş</string>
+    <string name="history_title">Düello Geçmişi</string>
+    <string name="history_empty">Henüz düello yok. Bitirdiğin maçlar burada görünür.</string>
+    <string name="history_wins">Galibiyet</string>
+    <string name="history_losses">Yenilgi</string>
+    <string name="history_draws">Berabere</string>
+    <string name="history_won">Kazandın</string>
+    <string name="history_today">Bugün %1$s</string>
+    <string name="history_yesterday">Dün %1$s</string>
+    <string name="history_you_left">Maçtan çıktın</string>
+    <string name="history_opponent_left">Rakip çıktı</string>
+    <string name="history_you_dropped">Bağlantın koptu</string>
+    <string name="history_opponent_dropped">Rakip koptu</string>
+    <string name="history_clear">Geçmişi sil</string>
+    <string name="history_clear_title">Geçmiş silinsin mi?</string>
+    <string name="history_clear_detail">Bütün maçlar bu telefondan silinir. Geri alınamaz.</string>
+    <string name="history_clear_confirm">Sil</string>
+
     <!-- Ekran okuyucu -->
     <string name="leave_match">Maçtan çık</string>
     <string name="my_score_label">Senin skorun %1$s</string>
@@ -68,6 +87,7 @@
     <string name="time_label">Kalan süre %1$d saniye</string>
     <string name="high_score_label">En yüksek skor %1$s</string>
     <string name="theme_label">%1$s teması</string>
+    <string name="history_row_label">%1$s, %2$s, sen %3$s, rakip %4$s, %5$s</string>
     <string name="score_label">Skor %1$s</string>
     <string name="combo_label">Kombo %1$d, bozulmasına %2$d hamle</string>
 </resources>

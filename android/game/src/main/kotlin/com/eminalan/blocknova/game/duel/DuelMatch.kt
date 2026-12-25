@@ -26,6 +26,11 @@ fun interface DuelConnector {
 
 data class DuelResult(val outcome: Outcome, val myScore: Int, val opponentScore: Int, val reason: String) {
     enum class Outcome { WON, LOST, DRAW, VOID }
+
+    companion object {
+        /** Sunucudan gelmez: oyuncu maçın ortasında kendisi çıktı. */
+        const val YOU_LEFT = "you_left"
+    }
 }
 
 class DuelMatch(
@@ -81,6 +86,9 @@ class DuelMatch(
 
     /** Ekranda görünen bir şey değişince çağrılır. */
     var onChange: () -> Unit = {}
+
+    /** Her turun sonucu bir kez bildirilir. Oyunun ortasında çıkmak da yenilgidir. */
+    var onFinish: (DuelResult) -> Unit = {}
 
     private val hello = if (joinCode == null) "create" else "join"
     private var connection: DuelConnection? = null
@@ -252,7 +260,10 @@ class DuelMatch(
             "draw" -> DuelResult.Outcome.DRAW
             else -> DuelResult.Outcome.VOID
         }
-        phase = Phase.Finished(DuelResult(outcome, message.score, message.opponentScore, message.reason))
+        val result = DuelResult(outcome, message.score, message.opponentScore, message.reason)
+        val isRepeated = phase is Phase.Finished
+        phase = Phase.Finished(result)
+        if (!isRepeated) onFinish(result)
         // Sonuç yeniden geldiyse kopup dönmüşüzdür; kopukken basılan "Tekrar oyna" yolda kalmış olabilir.
         if (wantsRematch) send(ClientMessage("rematch"))
     }
@@ -279,6 +290,9 @@ class DuelMatch(
     }
 
     fun leave() {
+        if (phase == Phase.Playing) {
+            onFinish(DuelResult(DuelResult.Outcome.LOST, session?.score ?: 0, opponentScore, DuelResult.YOU_LEFT))
+        }
         send(ClientMessage("leave"))
         token = null
         retryAt = null
