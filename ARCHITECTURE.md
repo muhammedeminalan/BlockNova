@@ -83,6 +83,12 @@ Sunucu hakemdir: parçaları o dağıtır, puanı kendisi de hesaplar, kazananı
 - Ücretsiz sunucu boşta uyur. İlk bağlantı bu yüzden 90 saniyeye kadar denenir.
 - Kural ya da mesaj değişirse iOS, Android ve sunucu birlikte değişir (`contracts/duel/v1`).
 
+**Düello geçmişi**
+
+- `Services/DuelHistoryStore.swift` son 500 maçı telefonda saklar (`UserDefaults`), `UI/Duel/DuelHistoryView.swift` gösterir. Sunucuya hiçbir şey yazılmaz.
+- İki düello da aynı listeye girer: `DuelMatch` ve `RoomMatch` her turun sonucunu `onFinish` ile bir kez bildirir.
+- Oyunun ortasında çıkmak yenilgi yazılır. Sayılmayan maç ve sonucu öğrenilemeyen maç yazılmaz.
+
 ## Temalar ve sesler
 
 - Tema yalnızca görünüm ve sestir; kuralları, puanı ve kaydı etkilemez. Oyun ortasında değişebilir.
@@ -113,7 +119,7 @@ Sunucu hakemdir: parçaları o dağıtır, puanı kendisi de hesaplar, kazananı
 
 ## Bozulmaması gerekenler
 
-- `BlockShapeType` isimleri ve `GameSaveStore` / `HighScoreStore` anahtarları: oyuncuların kayıtları bunlara bağlı.
+- `BlockShapeType` isimleri ve `GameSaveStore` / `HighScoreStore` / `DuelHistoryStore` anahtarları: oyuncuların kayıtları bunlara bağlı.
 - `GameSaveStore`, 1.0.4 ve öncesinin renk kodlu kayıtlarını da okur.
 - Düello parça sırası, mesajları ya da puan kuralları değişirse `DuelRules.version` artırılmalı; yoksa eski ve yeni sürüm uyumsuz oynar.
 - Devam edilen skor `BlockBlast_HighScore` anahtarına yazılmaz: başka cihazdaki eski sürüm bu anahtarı Game Center'a gönderir.

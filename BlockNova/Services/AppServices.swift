@@ -11,6 +11,7 @@ final class AppServices {
     let scores: any ScoreSubmitting
     let lives: LifeLedger
     let purchases: any LifePurchasing
+    let duelHistory: DuelHistoryStore
     /// Oda kodlu düellonun sunucusu.
     let rooms: any RoomConnector
 
@@ -21,11 +22,13 @@ final class AppServices {
         scores: (any ScoreSubmitting)? = nil,
         lives: LifeLedger = LifeLedger(),
         purchases: (any LifePurchasing)? = nil,
-        rooms: (any RoomConnector)? = nil
+        rooms: (any RoomConnector)? = nil,
+        duelHistory: DuelHistoryStore = DuelHistoryStore()
     ) {
         self.saves = saves
         self.highScores = highScores
         self.lives = lives
+        self.duelHistory = duelHistory
         self.rooms = rooms ?? RoomSocket()
         self.purchases = purchases ?? PurchaseService(lives: lives)
         let gameCenter = GameCenterService(highScores: highScores)

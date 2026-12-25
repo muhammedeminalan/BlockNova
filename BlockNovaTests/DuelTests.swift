@@ -119,6 +119,44 @@ struct DuelTests {
         #expect(!table.ada.canRematch)
     }
 
+    @Test func bothPhonesReportTheSameMatchOnce() throws {
+        let table = Table()
+        var ada: [DuelResult] = [], efe: [DuelResult] = []
+        table.ada.onFinish = { ada.append($0) }
+        table.efe.onFinish = { efe.append($0) }
+        table.startPlaying()
+        try playOneMove(table.ada)
+        let score = try #require(table.ada.session).score
+        table.pass(121)
+        #expect(ada == [DuelResult(myScore: score, opponentScore: 0)])
+        #expect(efe == [DuelResult(myScore: 0, opponentScore: score)])
+        table.ada.leave()
+        #expect(ada.count == 1)
+    }
+
+    @Test func leavingMidGameIsALossForMeAndAWinForThem() {
+        let table = Table()
+        var ada: [DuelResult] = [], efe: [DuelResult] = []
+        table.ada.onFinish = { ada.append($0) }
+        table.efe.onFinish = { efe.append($0) }
+        table.startPlaying()
+        table.efe.leave()
+        #expect(efe.map(\.outcome) == [.lost])
+        #expect(efe.first?.youLeft == true)
+        #expect(ada.map(\.outcome) == [.won])
+    }
+
+    /// Kopukken çıkarsam rakip bunu öğrenemez ve maç onda sayılmaz.
+    @Test func leavingWhileDisconnectedIsNotReported() {
+        let table = Table()
+        var efe: [DuelResult] = []
+        table.efe.onFinish = { efe.append($0) }
+        table.startPlaying()
+        table.link2.setConnected(false)
+        table.efe.leave()
+        #expect(efe.isEmpty)
+    }
+
     @Test func shortDisconnectIsForgiven() throws {
         let table = Table()
         table.startPlaying()
@@ -261,7 +299,8 @@ struct DuelRoutingTests {
     init() {
         let defaults = UserDefaults.isolated()
         router = AppRouter(services: AppServices(
-            saves: GameSaveStore(defaults: defaults), highScores: HighScoreStore(defaults: defaults, cloud: nil)
+            saves: GameSaveStore(defaults: defaults), highScores: HighScoreStore(defaults: defaults, cloud: nil),
+            duelHistory: DuelHistoryStore(defaults: defaults)
         ))
     }
 
@@ -274,6 +313,14 @@ struct DuelRoutingTests {
         router.services.matchmaking.onMatch?(LoopbackDuelTransport.pair().0)
         router.finishLoading()
         #expect(match != nil)
+    }
+
+    @Test func finishedDuelGoesToTheHistory() throws {
+        router.showDuel(LoopbackDuelTransport.pair("Ada", "Efe").0)
+        let match = try #require(match)
+        match.onFinish(DuelResult(myScore: 9, opponentScore: 5))
+        #expect(router.services.duelHistory.records.first?.opponentName == match.opponentName)
+        #expect(router.services.duelHistory.count(.won) == 1)
     }
 
     @Test func runningDuelIsNotInterrupted() {

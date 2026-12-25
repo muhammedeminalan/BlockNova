@@ -10,6 +10,9 @@ import Observation
 struct RoomResult: Equatable {
     enum Outcome: String { case won, lost, draw, void }
 
+    /// Sunucudan gelmez: oyuncu maçın ortasında kendisi çıktı.
+    static let youLeft = "you_left"
+
     let outcome: Outcome
     let myScore: Int
     let opponentScore: Int
@@ -59,6 +62,8 @@ final class RoomMatch {
     private(set) var isConnected = false
 
     let isJoining: Bool
+    /// Her turun sonucu bir kez bildirilir. Oyunun ortasında çıkmak da yenilgidir.
+    @ObservationIgnored var onFinish: (RoomResult) -> Void = { _ in }
 
     @ObservationIgnored private let myName: String
     @ObservationIgnored private let connector: any RoomConnector
@@ -254,10 +259,13 @@ final class RoomMatch {
         session?.isPaused = true
         unacked = []
         isResuming = false
-        phase = .finished(RoomResult(
+        let result = RoomResult(
             outcome: message.outcome.flatMap(RoomResult.Outcome.init) ?? .void,
             myScore: message.score ?? 0, opponentScore: message.opponentScore ?? 0, reason: message.reason ?? ""
-        ))
+        )
+        let isRepeated = if case .finished = phase { true } else { false }
+        phase = .finished(result)
+        if !isRepeated { onFinish(result) }
         // Sonuç yeniden geldiyse kopup dönmüşüzdür; kopukken basılan "Tekrar oyna" yolda kalmış olabilir.
         if wantsRematch { send(RoomClientMessage(type: .rematch)) }
     }
@@ -285,6 +293,11 @@ final class RoomMatch {
 
     /// Odadan çıkar; oyun sürüyorsa rakip kazanır.
     func leave() {
+        if phase == .playing {
+            onFinish(RoomResult(
+                outcome: .lost, myScore: session?.score ?? 0, opponentScore: opponentScore, reason: RoomResult.youLeft
+            ))
+        }
         send(RoomClientMessage(type: .leave))
         token = nil
         retryAt = nil

@@ -50,12 +50,14 @@ final class AppRouter {
 
     func showDuel(_ transport: any DuelTransport) {
         leaveScreen()
-        screen = .duel(DuelMatch(transport: transport))
+        let match = DuelMatch(transport: transport)
+        match.onFinish = { [history = services.duelHistory, name = match.opponentName] in history.add($0, against: name) }
+        screen = .duel(match)
     }
 
     func showRoomDuel() {
         leaveScreen()
-        screen = .room(RoomDuelModel(settings: .shared, connector: services.rooms))
+        screen = .room(RoomDuelModel(settings: .shared, connector: services.rooms, history: services.duelHistory))
     }
 
     func showHome() {

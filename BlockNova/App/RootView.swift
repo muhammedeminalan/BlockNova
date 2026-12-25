@@ -17,6 +17,7 @@ struct RootView: View {
             }
             .sheet(isPresented: $router.isFriendsPresented) {
                 FriendsView(
+                    history: router.services.duelHistory,
                     isSignedIn: router.services.gameCenter.isSignedIn,
                     hasActiveChallenge: ChallengeService.isSupported ? router.services.challenges.hasActiveChallenge : nil,
                     onInvite: {
