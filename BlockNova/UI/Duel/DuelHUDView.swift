@@ -10,6 +10,8 @@ struct DuelHUDView: View {
     let opponentScore: Int
     let opponentBoard: UInt64
     let isOpponentConnected: Bool
+    /// Kendi bağlantımız. Yalnızca oda kodlu düello bildirir.
+    var isConnected = true
     let onLeave: () -> Void
 
     @Environment(\.theme) private var theme
@@ -39,7 +41,7 @@ struct DuelHUDView: View {
             RollingNumber(value: Double(score))
                 .font(theme.font(32))
                 .animation(.easeOut(duration: 0.4), value: score)
-            Text(multiplier > 1 ? "Kombo ×\(multiplier)" : " ")
+            Text(isConnected ? (multiplier > 1 ? "Kombo ×\(multiplier)" : " ") : "Bağlanıyor…")
                 .font(theme.font(13, .body))
                 .foregroundStyle(Color(\.accent, of: theme))
         }

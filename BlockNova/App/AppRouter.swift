@@ -7,6 +7,7 @@ final class AppRouter {
         case home
         case game(GameScreenModel)
         case duel(DuelMatch)
+        case room(RoomDuelModel)
     }
 
     private(set) var screen = Screen.loading
@@ -29,9 +30,13 @@ final class AppRouter {
         if case .game = screen { true } else { false }
     }
 
-    /// Süren bir düello var mı? Sonuç ekranı sayılmaz.
+    /// Süren bir düello ya da arkadaş bekleyen bir oda var mı? Sonuç ekranı sayılmaz.
     private var isDueling: Bool {
-        if case .duel(let match) = screen { !match.isOver } else { false }
+        switch screen {
+        case .duel(let match): !match.isOver
+        case .room(let model): model.isBusy
+        case .loading, .home, .game: false
+        }
     }
 
     /// Yükleme sürerken davet kabul edildiyse düello ekranı korunur.
@@ -46,6 +51,11 @@ final class AppRouter {
     func showDuel(_ transport: any DuelTransport) {
         leaveScreen()
         screen = .duel(DuelMatch(transport: transport))
+    }
+
+    func showRoomDuel() {
+        leaveScreen()
+        screen = .room(RoomDuelModel(settings: .shared, connector: services.rooms))
     }
 
     func showHome() {
@@ -73,6 +83,7 @@ final class AppRouter {
         switch screen {
         case .game(let model): model.leave()
         case .duel(let match): match.leave()
+        case .room(let model): model.leave()
         case .loading, .home: break
         }
         isSettingsPresented = false

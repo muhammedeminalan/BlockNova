@@ -17,51 +17,42 @@ struct DuelOverlayView: View {
     private var content: some View {
         switch match.phase {
         case .connecting:
-            card {
+            DuelCard {
                 ProgressView().controlSize(.large).tint(Color(\.accent, of: theme))
-                title(match.round == 1 ? "\(match.opponentName) bekleniyor" : "Tekrar için \(match.opponentName) bekleniyor")
+                DuelCardTitle(text: match.round == 1 ? "\(match.opponentName) bekleniyor" : "Tekrar için \(match.opponentName) bekleniyor")
                 homeButton("Vazgeç")
             }
         case .countdown(let seconds):
-            Text(seconds, format: .number)
-                .font(theme.font(120))
-                .foregroundStyle(Color(\.accent, of: theme))
-                .shadow(color: .black.opacity(0.5), radius: 12)
-                .id(seconds)
-                .transition(.scale(scale: 1.6).combined(with: .opacity))
-                .allowsHitTesting(false)
+            DuelCountdownNumber(seconds: seconds)
         case .playing:
             EmptyView()
         case .finishing:
-            card {
+            DuelCard {
                 ProgressView().controlSize(.large).tint(Color(\.accent, of: theme))
-                title("Süre bitti, skorlar geliyor")
+                DuelCardTitle(text: "Süre bitti, skorlar geliyor")
             }
         case .finished(let result):
             resultCard(result)
         case .failed(let failure):
-            card {
-                title(failureText(failure).title)
-                note(failureText(failure).detail)
+            DuelCard {
+                DuelCardTitle(text: failureText(failure).title)
+                DuelCardNote(text: failureText(failure).detail)
                 PrimaryButton(title: "Ana menü", fontSize: 20, action: goHome)
             }
         }
     }
 
     private func resultCard(_ result: DuelResult) -> some View {
-        card {
+        DuelCard {
             Text(resultTitle(result.outcome))
                 .font(theme.font(30))
                 .foregroundStyle(Color(\.accent, of: theme))
                 .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top) {
-                scoreColumn("Sen", result.myScore)
-                scoreColumn(match.opponentName, result.opponentScore)
-            }
+            DuelScoreRow(myScore: result.myScore, opponentName: match.opponentName, opponentScore: result.opponentScore)
             if result.opponentLeft {
-                note("\(match.opponentName) maçtan çıktı.")
+                DuelCardNote(text: "\(match.opponentName) maçtan çıktı.")
             } else if match.opponentWantsRematch {
-                note("\(match.opponentName) tekrar oynamak istiyor!")
+                DuelCardNote(text: "\(match.opponentName) tekrar oynamak istiyor!")
             }
             if match.canRematch {
                 PrimaryButton(title: "Tekrar oyna", fontSize: 20) {
@@ -73,21 +64,6 @@ struct DuelOverlayView: View {
                 PrimaryButton(title: "Ana menü", fontSize: 20, action: goHome)
             }
         }
-    }
-
-    private func scoreColumn(_ name: String, _ score: Int) -> some View {
-        VStack(spacing: 4) {
-            Text(name)
-                .font(theme.font(15, .body))
-                .foregroundStyle(Color(\.soft, of: theme))
-                .lineLimit(1)
-            Text(score, format: .number)
-                .font(theme.font(28))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
     private func resultTitle(_ outcome: DuelResult.Outcome) -> String {
@@ -107,44 +83,8 @@ struct DuelOverlayView: View {
         }
     }
 
-    // MARK: - Parçalar
-
-    private func card(@ViewBuilder _ content: () -> some View) -> some View {
-        ZStack {
-            DimBackground(theme: theme)
-            VStack(spacing: 18, content: content)
-                .foregroundStyle(Color(\.ink, of: theme))
-                .padding(.horizontal, 28)
-                .padding(.vertical, 26)
-                .frame(maxWidth: 330)
-                .background { CardBackground(theme: theme) }
-                .padding(.horizontal, 24)
-        }
-        .transition(.opacity)
-    }
-
-    private func title(_ text: String) -> some View {
-        Text(text)
-            .font(theme.font(21))
-            .multilineTextAlignment(.center)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(theme.font(15, .body))
-            .foregroundStyle(Color(\.soft, of: theme))
-            .multilineTextAlignment(.center)
-    }
-
     private func homeButton(_ title: String) -> some View {
-        Button(action: goHome) {
-            Text(title)
-                .font(theme.font(15, .body))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
+        DuelTextButton(title: title, action: goHome)
     }
 
     private func goHome() {

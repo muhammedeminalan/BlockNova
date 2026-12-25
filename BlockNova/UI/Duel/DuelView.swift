@@ -14,7 +14,7 @@ struct DuelView: View {
 
             if let session = match.session {
                 // Her turun oturumu yenidir; `id` sahneyi de baştan kurdurur.
-                DuelBoardView(session: session, onMove: match.moveMade)
+                DuelBoardView(session: session, onMove: { _, _ in match.moveMade() })
                     .id(ObjectIdentifier(session))
 
                 DuelHUDView(
@@ -61,9 +61,9 @@ struct DuelView: View {
 }
 
 /// Bir turun tahtası. Sahne, görünümün ömrü boyunca bir kez kurulur.
-private struct DuelBoardView: View {
+struct DuelBoardView: View {
     let session: GameSession
-    let onMove: () -> Void
+    let onMove: (_ slot: Int, _ origin: GridPoint) -> Void
 
     @Environment(\.theme) private var theme
     @State private var scene: GameScene?

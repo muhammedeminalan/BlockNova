@@ -35,7 +35,8 @@ struct PrimaryButton: View {
     }
 }
 
-private struct PrimaryButtonStyle: ButtonStyle {
+/// `PrimaryButton` olamayan düğmeler (ShareLink) için ayrıca kullanılır.
+struct PrimaryButtonStyle: ButtonStyle {
     let theme: Theme
     let fontSize: CGFloat
 

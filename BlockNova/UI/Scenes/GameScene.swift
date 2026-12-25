@@ -14,7 +14,8 @@ enum SceneLayer {
 final class GameScene: SKScene {
     var onGameOver: (() -> Void)?
     /// Her geçerli hamleden sonra çağrılır.
-    var onMove: (() -> Void)?
+    /// Yapılmış hamlenin tepsideki yeri ve tahtadaki köşesi.
+    var onMove: ((_ slot: Int, _ origin: GridPoint) -> Void)?
     /// İlk kare ekrana çıkınca bir kez çağrılır.
     var onFirstFrame: (() -> Void)?
     private var frameCount = 0
@@ -191,7 +192,7 @@ final class GameScene: SKScene {
             piece.removeFromParent()
             let dropped = piece.originCellCenter(cell: metrics?.cell ?? 0)
             present(outcome, droppedAt: dropped, origin: origin)
-            onMove?()
+            onMove?(piece.slot, origin)
         } else {
             HapticManager.impact(.light)
             sounds.play(.invalid)
