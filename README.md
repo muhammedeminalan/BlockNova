@@ -94,7 +94,8 @@ Detaylı mimari dokümanı: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Canlı skor animasyonlu oyun içi HUD
 - iCloud + local fallback high score senkronu
 - Game Center liderlik tablosu entegrasyonu
-- Arkadaşlarla canlı 1v1 düello ve meydan okuma (iOS 26+), kendi sunucumuz olmadan
+- Arkadaşlarla canlı 1v1 düello ve meydan okuma (iOS 26+), Game Center üzerinden
+- Oda kodlu düello: iPhone ve Android birbirine karşı oynar, kendi [sunucumuz](https://github.com/muhammedeminalan/blocknova-server) üzerinden
 - Canla biten oyuna devam etme (uygulama içi satın alma, oyun başına en fazla 3 kez); devam edilen skor liderlik tablosuna girmez
 - Oyun state kalıcılığı (arka plan/kapanış sonrası devam)
 - Müzik, ses efekti ve titreşim ayarları

@@ -6,15 +6,15 @@ This Privacy Policy explains how the Nova Block mobile application handles user 
 
 ## Data Collection
 
-Nova Block does not collect or store any personal data. Playing a duel on Android sends the data described below to our game server for the duration of the match. The app does not require account registration or login.
+Nova Block does not collect or store any personal data. Playing a duel with a room code sends the data described below to our game server for the duration of the match. The app does not require account registration or login.
 
 ## Game Center
 
 Nova Block uses Apple Game Center for leaderboards, challenges and live matches with friends. If you are signed in to Game Center, your scores are sent to its leaderboards. During a live match, your score and the state of your board are sent to your opponent through Game Center; we do not receive or store them. The app reads your own leaderboard score and shows your opponent's Game Center name during a match; this happens only on your device and is not sent to us. Game Center is managed entirely by Apple. Please refer to Apple's Privacy Policy for more information.
 
-## Duels on Android
+## Duels with a Room Code
 
-On Android, one-on-one duels are played through our own game server, hosted by Render (render.com). This happens only when you create or join a room. The name you type, the room code, your moves and your score are sent to the server, and your opponent sees your name, your score and the state of your board. The server keeps them in memory while the room is open and does not store them afterwards. Its logs contain match events and, if a score does not match, the moves of that match; they do not contain your name. As with any internet connection, Render processes your IP address to deliver the traffic. Solo play does not use the server.
+On iPhone and Android, duels with a room code are played through our own game server, hosted by Render (render.com). This happens only when you create or join a room. Duels started with a Game Center invitation do not use this server. The name you type, the room code, your moves and your score are sent to the server, and your opponent sees your name, your score and the state of your board. The server keeps them in memory while the room is open and does not store them afterwards. Its logs contain match events and, if a score does not match, the moves of that match; they do not contain your name. As with any internet connection, Render processes your IP address to deliver the traffic. Solo play does not use the server.
 
 ## In-App Purchases
 
@@ -28,7 +28,7 @@ If you are signed in to iCloud, your high scores, including the best score of co
 
 ## Third-Party Services
 
-Nova Block does not use any third-party analytics, advertising, or tracking services. The Android duel server is hosted by Render.
+Nova Block does not use any third-party analytics, advertising, or tracking services. The duel server is hosted by Render.
 
 ## Contact
 

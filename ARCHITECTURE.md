@@ -47,19 +47,41 @@ Tek kişilik oyun bitince oyuncu canla devam edebilir: aynı oyunda sırayla 1, 
 
 ## Arkadaşlarla oyun
 
-Sunucu yoktur, her şey Game Center üzerinden gider. Oyun mantığı GameKit'i bilmez; GameKit yalnızca `Services/` içindedir.
+Meydan okuma ve davetli düello Game Center üzerinden gider. Oda kodlu düello kendi sunucumuzu kullanır, Game Center girişi istemez. Oyun mantığı ikisini de bilmez; GameKit ve WebSocket yalnızca `Services/` içindedir.
 
 **Meydan okuma (iOS 26+)**
 - Kurallar tek kişilikle aynıdır, ama her deneme boş tahtayla başlar ve yarım kalan oyuna dokunmaz (`GameMode.challenge`).
 - Skor ayrı, gizli bir tabloya gider. Açılıştaki rekor eşitlemesi bu tabloya yazmaz; yazsaydı deneme hakkı harcardı.
 
-**1v1 düello (iOS 18+)**
+**Game Center düellosu (iOS 18+)**
 - `DuelMatch` maçın tamamıdır: el sıkışma → 3-2-1 → 2 dakika → sonuç → tekrar. Zamanı `tick()` ilerletir.
 - Ev sahibi yoktur. İki telefonun gönderdiği rastgele sayılar birleşip parça sırasının tohumu olur (`SharedPieceSequence`).
 - `DuelTransport` rakibe giden yoldur: gerçekte `GameKitDuelTransport`, testte `LoopbackDuelTransport`.
 - Hamle kalmayınca tahta boşalır ve ceza düşer. Düello skoru rekora, liderliğe ve kayda yazılmaz.
 - Rakip çıkarsa kalan kazanır; bağlantı 10 saniyeden uzun koparsa maç sayılmaz.
 - Game Center olmadan denemek için: Scheme > Run > Environment Variables > `DUEL_DEMO` = 1. Sahte rakip yayın sürümünde yoktur.
+
+**Oda kodlu düello (iPhone ve Android)**
+
+Sunucu hakemdir: parçaları o dağıtır, puanı kendisi de hesaplar, kazananı yalnızca o söyler. Ayrı repodadır: [blocknova-server](https://github.com/muhammedeminalan/blocknova-server), mesajların listesi orada `docs/protokol.md` içindedir.
+
+| Dosya | İşi | Android karşılığı |
+|---|---|---|
+| `Game/Duel/Room/RoomMatch.swift` | Maçın akışı: oda → 3-2-1 → oyun → sonuç, kopunca geri dönüş | `DuelMatch.kt` |
+| `Game/Duel/Room/RoomMessages.swift` | Sunucuyla konuşulan JSON mesajları | `DuelMessages.kt` |
+| `Game/Duel/Room/RoomConnection.swift` | Bağlantının arayüzü; testte sahtesi kullanılır | `DuelMatch.kt` |
+| `Game/Duel/Room/ServerPieces.swift` | Sunucunun gönderdiği parça listesi | `PieceSource.kt` |
+| `Game/Duel/Room/RoomCode.swift` | Oda kodunun biçimi | `DuelMatch.kt` |
+| `Services/RoomSocket.swift` | Gerçek WebSocket bağlantısı ve sunucunun adresi | `DuelSocket.kt` |
+| `UI/Duel/Room/RoomDuelModel.swift` | Giriş ekranı mı açık, odada mıyız? | `DuelScreenModel.kt` |
+| `UI/Duel/Room/RoomLobbyView.swift` | Ad, oda kur, koda katıl, bekleme | `DuelLobbyScreen.kt` |
+| `UI/Duel/Room/RoomMatchView.swift` | Oyun ve sonuç ekranı | `DuelScreen.kt` |
+| `UI/Duel/DuelCards.swift` | İki düellonun ortak kart parçaları | – |
+
+- Hamle ekranda hemen görünür, sunucuya numarasıyla gider. Onaylanmayan hamleler saklanır, kopup dönünce yeniden gönderilir.
+- Uygulama arka plandayken "orada mısın?" sorusu cevaplanmaz; maç, oyuncu ekrana dönünce başlar.
+- Ücretsiz sunucu boşta uyur. İlk bağlantı bu yüzden 90 saniyeye kadar denenir.
+- Kural ya da mesaj değişirse iOS, Android ve sunucu birlikte değişir (`contracts/duel/v1`).
 
 ## Temalar ve sesler
 
