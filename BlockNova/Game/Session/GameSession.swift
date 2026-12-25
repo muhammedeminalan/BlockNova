@@ -29,7 +29,7 @@ struct MoveOutcome {
 
 @Observable
 final class GameSession {
-    static let traySize = 3
+    nonisolated static let traySize = 3
     /// Seri, bu kadar hamle boyunca hiç çizgi kırılmazsa sıfırlanır.
     static let streakGraceMoves = 3
 
