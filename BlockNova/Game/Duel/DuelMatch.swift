@@ -12,8 +12,10 @@ struct DuelResult: Equatable {
     let myScore: Int
     let opponentScore: Int
     var opponentLeft = false
+    var youLeft = false
 
     var outcome: Outcome {
+        if youLeft { return .lost }
         if opponentLeft || myScore > opponentScore { return .won }
         return myScore == opponentScore ? .draw : .lost
     }
@@ -45,6 +47,8 @@ final class DuelMatch {
     private(set) var canRematch = true
 
     let opponentName: String
+    /// Her turun sonucu bir kez bildirilir. Oyunun ortasında çıkmak da yenilgidir.
+    @ObservationIgnored var onFinish: (DuelResult) -> Void = { _ in }
 
     @ObservationIgnored private let transport: any DuelTransport
     @ObservationIgnored private let now: () -> Duration
@@ -124,6 +128,10 @@ final class DuelMatch {
     }
 
     func leave() {
+        // Rakip kopuksa çıktığımızı öğrenemez ve maç onda sayılmaz.
+        if phase == .playing, isOpponentConnected {
+            onFinish(DuelResult(myScore: session?.score ?? 0, opponentScore: opponentScore, youLeft: true))
+        }
         transport.send(.leave)
         transport.onEvent = nil
         transport.close()
@@ -248,8 +256,13 @@ final class DuelMatch {
 
     private func finishIfPossible() {
         guard phase == .finishing, let opponentFinal else { return }
-        phase = .finished(DuelResult(myScore: session?.score ?? 0, opponentScore: opponentFinal))
+        finish(DuelResult(myScore: session?.score ?? 0, opponentScore: opponentFinal))
         if !isOpponentConnected { canRematch = false }
+    }
+
+    private func finish(_ result: DuelResult) {
+        phase = .finished(result)
+        onFinish(result)
     }
 
     private func opponentDidLeave() {
@@ -260,7 +273,7 @@ final class DuelMatch {
             fail(.opponentLeft)
         case .playing, .finishing:
             session?.isPaused = true
-            phase = .finished(DuelResult(myScore: session?.score ?? 0, opponentScore: opponentScore, opponentLeft: true))
+            finish(DuelResult(myScore: session?.score ?? 0, opponentScore: opponentScore, opponentLeft: true))
         case .finished, .failed:
             break
         }

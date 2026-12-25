@@ -22,9 +22,9 @@ You can buy lives and use them to continue a finished game. Apple processes the 
 
 ## Local Storage and iCloud
 
-The app stores your high score, your lives, your unfinished game and your settings on your device.
+The app stores your high score, your lives, your unfinished game, your settings and your duel history on your device. The duel history holds the last 500 duels: your opponent's name, both scores, the result and the date. It is not sent to us, and you can delete it in the app.
 
-If you are signed in to iCloud, your high scores, including the best score of continued games, and your lives are also saved in your own iCloud account, so that they stay the same across your devices. Only these are synced; your unfinished game and settings are not. Apple manages iCloud, and we cannot see this data. You can turn it off for Nova Block in your device's iCloud settings.
+If you are signed in to iCloud, your high scores, including the best score of continued games, and your lives are also saved in your own iCloud account, so that they stay the same across your devices. Only these are synced; your unfinished game, settings and duel history are not. Apple manages iCloud, and we cannot see this data. You can turn it off for Nova Block in your device's iCloud settings.
 
 ## Third-Party Services
 

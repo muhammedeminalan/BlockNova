@@ -19,12 +19,15 @@ final class RoomDuelModel {
         set { settings.playerName = String(newValue.prefix(Self.maxNameLength)) }
     }
 
+    let history: DuelHistoryStore
+
     @ObservationIgnored private let settings: SettingsManager
     @ObservationIgnored private let connector: any RoomConnector
 
-    init(settings: SettingsManager, connector: any RoomConnector) {
+    init(settings: SettingsManager, connector: any RoomConnector, history: DuelHistoryStore) {
         self.settings = settings
         self.connector = connector
+        self.history = history
     }
 
     /// Süren bir maç ya da bekleyen bir oda var mı?
@@ -63,6 +66,7 @@ final class RoomDuelModel {
         lobbyError = nil
         let name = playerName.trimmingCharacters(in: .whitespacesAndNewlines)
         let match = RoomMatch(name: name, joinCode: code, connector: connector)
+        match.onFinish = { [history, unowned match] in history.add($0, against: match.opponentName) }
         self.match = match
         match.start()
     }

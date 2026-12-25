@@ -328,6 +328,44 @@ struct RoomMatchTests {
         #expect(!table.match.canRematch)
     }
 
+    /// Kopup dönünce sunucu sonucu yeniden yollar; geçmişe iki kez yazılmamalı.
+    @Test func eachRoundIsReportedOnce() {
+        let table = playing()
+        var results: [RoomResult] = []
+        table.match.onFinish = { results.append($0) }
+        table.receive(Self.lost)
+        table.receive(Self.lost)
+        #expect(results == [RoomResult(outcome: .lost, myScore: 5, opponentScore: 10, reason: "score")])
+
+        table.receive(Self.start(round: 2))
+        table.receive(Self.lost)
+        #expect(results.count == 2)
+        table.match.leave()
+        #expect(results.count == 2)
+    }
+
+    @Test func leavingMidGameIsReportedAsALoss() throws {
+        let table = playing()
+        var results: [RoomResult] = []
+        table.match.onFinish = { results.append($0) }
+        try table.play(col: 0)
+        table.receive(#"{"type":"progress","score":900,"board":"8000000000000001"}"#)
+        let score = try #require(table.match.session).score
+        table.match.leave()
+        #expect(results == [RoomResult(outcome: .lost, myScore: score, opponentScore: 900, reason: RoomResult.youLeft)])
+    }
+
+    /// Geri sayımda çıkınca oda kapanır; kimse kazanmaz.
+    @Test func leavingBeforeTheGameStartsIsNotReported() {
+        let table = Table()
+        var results: [RoomResult] = []
+        table.match.onFinish = { results.append($0) }
+        table.receive(Self.room)
+        table.receive(Self.start())
+        table.match.leave()
+        #expect(results.isEmpty)
+    }
+
     @Test func leavingTellsTheServer() {
         let table = playing()
         table.match.leave()

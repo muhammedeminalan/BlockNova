@@ -8,6 +8,7 @@ struct RoomLobbyView: View {
 
     @Environment(\.theme) private var theme
     @FocusState private var isTyping: Bool
+    @State private var showsHistory = false
 
     var body: some View {
         ZStack {
@@ -49,6 +50,7 @@ struct RoomLobbyView: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
         }
+        .sheet(isPresented: $showsHistory) { DuelHistoryView(history: model.history) }
         .onChange(of: model.lobbyError, initial: true) { _, error in
             if let error { AccessibilityNotification.Announcement(Self.errorText(error)).post() }
         }
@@ -62,6 +64,20 @@ struct RoomLobbyView: View {
                 .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            Button {
+                TapFeedback.play()
+                isTyping = false
+                showsHistory = true
+            } label: {
+                Text("Geçmiş")
+                    .font(theme.font(15, .body))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(Color(\.panel, of: theme), in: PanelShape(theme: theme))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Düello geçmişi")
             Button {
                 TapFeedback.play()
                 onClose()

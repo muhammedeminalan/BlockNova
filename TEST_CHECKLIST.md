@@ -74,6 +74,11 @@
 - [ ] First connection after 15 idle minutes succeeds (the free server is asleep).
 - [ ] A wrong code shows an error and keeps the typed code.
 
+## Duel history
+- [ ] A finished duel appears at the top of `Geçmiş`, with the same scores as the result card (room code and Game Center).
+- [ ] Leaving mid-game is listed as a loss; a match that did not count is not listed.
+- [ ] The list survives a restart; `Geçmişi sil` asks first and empties it.
+
 ## Regression / Stability
 - [ ] No duplicated animations after repeated Home <-> Game navigation.
 - [ ] No unexpected memory growth during repeated Loading/Home/Game cycles.

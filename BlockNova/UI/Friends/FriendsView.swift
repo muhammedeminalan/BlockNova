@@ -5,6 +5,7 @@ struct FriendsView: View {
         case signedOut, restricted
     }
 
+    let history: DuelHistoryStore
     /// Oda kodlu düello Game Center girişi istemez; diğerleri ister.
     let isSignedIn: Bool
     /// nil: bu iOS sürümünde meydan okuma yok.
@@ -17,6 +18,7 @@ struct FriendsView: View {
 
     @Environment(\.theme) private var theme
     @State private var problem: Problem?
+    @State private var showsHistory = false
 
     var body: some View {
         ScrollView {
@@ -29,6 +31,10 @@ struct FriendsView: View {
                 }
                 section("Kodla Düello", "Oda kur, kodu gönder. iPhone ve Android birbirine karşı oynar.") {
                     PrimaryButton(title: "Oda kur ya da katıl", fontSize: 20, action: onOpenRooms)
+                }
+                DuelTextButton(title: "Düello geçmişi") {
+                    TapFeedback.play()
+                    showsHistory = true
                 }
                 if let hasActiveChallenge {
                     section("Meydan Okuma", "Arkadaşlarını seç, süreyi belirle. Herkes istediği zaman oynar.") {
@@ -44,6 +50,7 @@ struct FriendsView: View {
         .presentationDetents(hasActiveChallenge == nil ? [.fraction(0.6), .large] : [.fraction(0.9)])
         .presentationDragIndicator(.visible)
         .presentationBackground { ThemeGradient(theme: theme) }
+        .sheet(isPresented: $showsHistory) { DuelHistoryView(history: history) }
         .alert("Game Center'a giriş yapılmamış", isPresented: isShowing(.signedOut)) {
             Button("Tamam", role: .cancel) {}
         } message: {
@@ -99,10 +106,10 @@ struct FriendsView: View {
 }
 
 #Preview("Nova") {
-    FriendsView(isSignedIn: true, hasActiveChallenge: true, onInvite: { true }, onOpenRooms: {}, onCreateChallenge: {}, onPlayChallenge: {})
+    FriendsView(history: DuelHistoryStore(), isSignedIn: true, hasActiveChallenge: true, onInvite: { true }, onOpenRooms: {}, onCreateChallenge: {}, onPlayChallenge: {})
 }
 
 #Preview("iOS 26 öncesi") {
-    FriendsView(isSignedIn: false, hasActiveChallenge: nil, onInvite: { false }, onOpenRooms: {}, onCreateChallenge: {}, onPlayChallenge: {})
+    FriendsView(history: DuelHistoryStore(), isSignedIn: false, hasActiveChallenge: nil, onInvite: { false }, onOpenRooms: {}, onCreateChallenge: {}, onPlayChallenge: {})
         .environment(\.theme, .jole)
 }
